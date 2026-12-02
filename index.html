@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+
+    <title>Love Gift — Món quà được mở ra, không phải tấm thiệp để xem</title>
+    <meta
+      name="description"
+      content="Biến ảnh và video thành một món quà có nghi thức mở ra: thư niêm phong, giọng nói người thân, nhạc riêng. Mời nhiều người cùng góp. Tiếng Việt và tiếng Anh."
+    />
+
+    <!--
+      Màu này phải trùng --lg-canvas trong src/index.css để thanh trạng thái
+      trên điện thoại không lệch màu với trang.
+    -->
+    <meta name="theme-color" content="#140d08" />
+
+    <!--
+      Thẻ xem trước khi dán link. Gần như toàn bộ lan truyền của sản phẩm đi
+      qua Zalo và Messenger, nên khối này quan trọng ngang trang chủ.
+      og:image cần ảnh 1200x630 thật, đặt tại public/og-default.jpg.
+    -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Love Gift" />
+    <meta property="og:title" content="Có người vừa gửi bạn một món quà" />
+    <meta
+      property="og:description"
+      content="Chạm để mở. Bên trong là ảnh, lời nhắn và giọng nói dành riêng cho bạn."
+    />
+    <meta property="og:image" content="/love-gift-redesign/og-default.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:locale" content="vi_VN" />
+    <meta property="og:locale:alternate" content="en_US" />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <!--
+      Đặt chế độ hiển thị TRƯỚC khi vẽ khung đầu tiên. Nếu để React làm
+      trong useEffect, trang sẽ nháy một nhịp từ nền tối sang nền giấy.
+    -->
+    <script>
+      (function () {
+        try {
+          var saved = window.localStorage.getItem('lg_appearance');
+          document.documentElement.setAttribute(
+            'data-appearance',
+            saved === 'light' ? 'light' : 'dark'
+          );
+        } catch (e) {
+          document.documentElement.setAttribute('data-appearance', 'dark');
+        }
+      })();
+    </script>
+    <script type="module" crossorigin src="/love-gift-redesign/assets/index-DsCK3Add.js"></script>
+    <link rel="stylesheet" crossorigin href="/love-gift-redesign/assets/index-Dy-qB6Nn.css">
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>
