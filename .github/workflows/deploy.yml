@@ -40,6 +40,11 @@ jobs:
 
       - name: Configure Pages
         uses: actions/configure-pages@v5
+        # enablement: tự tạo site Pages cho repo nếu chưa có, bằng token của
+        # chính workflow. Không có dòng này thì bước trên trả HttpError: Not
+        # Found khi repo chưa bật Pages, và phải vào Settings bật tay.
+        with:
+          enablement: true
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
