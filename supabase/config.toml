@@ -1,0 +1,15 @@
+# Cấu hình Supabase CLI cho Love Gift.
+project_id = "love-gift"
+
+[auth]
+enable_anonymous_sign_ins = true
+
+# Nhà cung cấp thanh toán không gửi JWT; bảo mật dựa vào chữ ký trong hàm.
+[functions.payment-webhook]
+verify_jwt = false
+
+[functions.create-payment]
+verify_jwt = true
+
+[functions.cleanup-expired-gifts]
+verify_jwt = false

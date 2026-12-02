@@ -1,96 +1,112 @@
-// Supabase Edge Function: Verified Payment Webhook (PayOS VietQR & LemonSqueezy Global)
-// Verifies HMAC-SHA256 signature, marks order PAID, unlocks gift, and calculates expires_at + 7-day grace period.
+// Edge Function: nhận thông báo "đã thanh toán" từ payOS và Lemon Squeezy.
+// Phải triển khai với --no-verify-jwt (xem supabase/config.toml) vì nhà cung
+// cấp không gửi JWT của Supabase; bảo mật nằm ở chữ ký.
+//
+// An toàn:
+//  - Kiểm chữ ký TRƯỚC khi đụng vào dữ liệu.
+//  - payOS: kiểm thêm số tiền khớp với đơn đã tạo.
+//  - Chốt đơn bằng một lệnh UPDATE có điều kiện status='pending', nên webhook
+//    bị gửi lặp lại cũng chỉ mở khóa đúng một lần.
 
-import { serve } from 'https://deno.land/std@0.224.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { computeExpiry, isPaidPlan, mergeAddons } from '../_shared/pricing.ts';
+import { hmacSha256Hex, safeEqual, verifyPayosWebhook } from '../_shared/payos.ts';
 
-async function verifyHmacHex(rawBody: string, secret: string, receivedHex: string): Promise<boolean> {
-  const key = await crypto.subtle.importKey(
-    'raw',
-    new TextEncoder().encode(secret),
-    { name: 'HMAC', hash: 'SHA-256' },
-    false,
-    ['sign']
-  );
-  const sigBuf = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(rawBody));
-  const expectedHex = Array.from(new Uint8Array(sigBuf))
-    .map((b) => b.toString(16).padStart(2, '0'))
-    .join('');
+const ok = (body: unknown = { ok: true }) =>
+  new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
 
-  if (expectedHex.length !== receivedHex.length) return false;
-  let diff = 0;
-  for (let i = 0; i < expectedHex.length; i++) {
-    diff |= expectedHex.charCodeAt(i) ^ receivedHex.charCodeAt(i);
-  }
-  return diff === 0;
-}
+Deno.serve(async (req: Request) => {
+  if (req.method !== 'POST') return new Response('Method not allowed', { status: 405 });
 
-serve(async (req: Request) => {
+  const raw = await req.text();
+  const isLemon = req.headers.has('x-signature');
+  let orderCode = '';
+  let paidAmount: number | null = null;
+
   try {
-    const rawBody = await req.text();
-    const provider = req.headers.get('x-signature') ? 'lemonsqueezy' : 'payos';
-    const receivedSig =
-      req.headers.get('x-signature') ?? req.headers.get('x-payos-signature') ?? '';
-    const secret =
-      provider === 'lemonsqueezy'
-        ? Deno.env.get('LEMONSQUEEZY_WEBHOOK_SECRET') ?? ''
-        : Deno.env.get('PAYOS_CHECKSUM_KEY') ?? '';
+    if (isLemon) {
+      const secret = Deno.env.get('LEMONSQUEEZY_WEBHOOK_SECRET') ?? '';
+      const received = (req.headers.get('x-signature') ?? '').toLowerCase();
+      const expected = secret ? await hmacSha256Hex(raw, secret) : '';
+      if (!secret || !safeEqual(expected, received)) return new Response('Invalid signature', { status: 401 });
 
-    if (!secret || !(await verifyHmacHex(rawBody, secret, receivedSig))) {
-      return new Response('Invalid signature', { status: 401 });
+      const payload = JSON.parse(raw);
+      if (req.headers.get('x-event-name') !== 'order_created') return ok({ ignored: true });
+      if (payload?.data?.attributes?.status !== 'paid') return ok({ ignored: true });
+      orderCode = String(payload?.meta?.custom_data?.order_code ?? '');
+    } else {
+      const secret = Deno.env.get('PAYOS_CHECKSUM_KEY') ?? '';
+      const payload = JSON.parse(raw);
+      if (!(await verifyPayosWebhook(payload, secret))) return new Response('Invalid signature', { status: 401 });
+      // payOS gửi một gói thử khi đăng ký webhook; có chữ ký hợp lệ nhưng không có đơn.
+      const success = payload.success === true || payload.code === '00';
+      if (!success || payload.data?.code !== '00') return ok({ ignored: true });
+      orderCode = String(payload.data?.orderCode ?? '');
+      paidAmount = Number(payload.data?.amount ?? 0);
+    }
+    if (!orderCode) return ok({ ignored: true });
+
+    const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
+
+    const { data: order } = await admin.from('orders').select('*').eq('order_code', orderCode).maybeSingle();
+    if (!order) return ok({ ignored: true });
+    if (order.status === 'paid') return ok({ duplicate: true });
+
+    if (paidAmount !== null && paidAmount < Number(order.amount_minor)) {
+      console.error('payment-webhook: số tiền thiếu', { orderCode, paidAmount, expected: order.amount_minor });
+      return ok({ ignored: true, reason: 'AMOUNT_MISMATCH' });
     }
 
-    const payload = JSON.parse(rawBody);
-    const orderCode =
-      provider === 'lemonsqueezy'
-        ? payload?.meta?.custom_data?.order_code
-        : payload?.data?.orderCode;
-
-    if (!orderCode) {
-      return new Response('Missing order code', { status: 400 });
-    }
-
-    const supabase = createClient(
-      Deno.env.get('SUPABASE_URL')!,
-      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
-    );
-
-    const { data: order } = await supabase
+    // Chốt đơn: chỉ một lần thắng.
+    const nowMs = Date.now();
+    const { data: claimed } = await admin
       .from('orders')
-      .select('*')
-      .eq('order_code', String(orderCode))
-      .single();
+      .update({ status: 'paid', paid_at: new Date(nowMs).toISOString() })
+      .eq('id', order.id)
+      .eq('status', 'pending')
+      .select('id');
+    if (!claimed || claimed.length !== 1) return ok({ duplicate: true });
 
-    if (!order || order.status === 'paid') {
-      return new Response('OK', { status: 200 });
-    }
-
-    const now = Date.now();
-    const expiresAt = new Date(now + order.duration_days * 86400_000).toISOString();
-    const graceUntil = new Date(now + (order.duration_days + 7) * 86400_000).toISOString();
-
-    await supabase
-      .from('orders')
-      .update({ status: 'paid', paid_at: new Date(now).toISOString() })
-      .eq('id', order.id);
-
-    await supabase
+    const { data: gift } = await admin
       .from('gifts')
-      .update({
-        status: 'published',
-        is_paid: true,
-        plan_tier: order.plan_tier,
-        published_at: new Date(now).toISOString(),
-        expires_at: expiresAt,
-        grace_until: graceUntil,
-      })
-      .eq('id', order.gift_id);
+      .select('id, slug, plan_tier, addons, expires_at')
+      .eq('id', order.gift_id)
+      .single();
+    if (!gift) throw new Error('GIFT_NOT_FOUND');
 
-    return new Response(JSON.stringify({ unlocked: true, orderCode }), {
-      status: 200,
-      headers: { 'Content-Type': 'application/json' },
+    const isExtension = order.order_type === 'extend';
+    const planKey = isExtension ? gift.plan_tier : order.plan_tier;
+    if (!isPaidPlan(planKey)) throw new Error('BAD_PLAN');
+
+    const { expiresAt, graceUntil } = computeExpiry({
+      nowMs,
+      currentExpiresAtMs: gift.expires_at ? new Date(gift.expires_at).getTime() : null,
+      days: order.duration_days,
+      isExtension,
     });
+
+    const update: Record<string, unknown> = {
+      status: 'published',
+      is_paid: true,
+      plan_tier: planKey,
+      addons: isExtension ? gift.addons : mergeAddons(gift.addons ?? [], order.addons ?? [], planKey),
+      published_at: new Date(nowMs).toISOString(),
+      expires_at: expiresAt,
+      grace_until: graceUntil,
+    };
+
+    // Link tên riêng: nếu vừa bị người khác lấy mất thì giữ link cũ, không làm hỏng việc mở khóa.
+    if (order.custom_slug) {
+      const { error } = await admin.from('gifts').update({ ...update, slug: order.custom_slug }).eq('id', gift.id);
+      if (!error) return ok({ unlocked: true, orderCode });
+    }
+    const { error: updErr } = await admin.from('gifts').update(update).eq('id', gift.id);
+    if (updErr) throw updErr;
+
+    return ok({ unlocked: true, orderCode });
   } catch (err) {
-    return new Response(JSON.stringify({ error: String(err) }), { status: 500 });
+    console.error('payment-webhook', err);
+    // 500 để nhà cung cấp gửi lại; việc chốt đơn có điều kiện nên gửi lại là an toàn.
+    return new Response(JSON.stringify({ error: 'INTERNAL' }), { status: 500 });
   }
 });

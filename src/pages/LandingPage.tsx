@@ -4,6 +4,7 @@ import { ArrowUpRight, Check } from 'lucide-react';
 import { ThemeId } from '../types/gift';
 import { THEME_LIST } from '../themes/themeRegistry';
 import { PLANS, SELF_SERVE_PLANS, formatMoney } from '../config/plans';
+import { track } from '../lib/analytics';
 import { useI18n } from '../i18n/I18nContext';
 
 /**
@@ -202,7 +203,14 @@ export const LandingPage: React.FC = () => {
 
   return (
     /* pb-28 chừa chỗ cho thanh hành động dính đáy trên di động. */
-    <div className="lacquer pb-28 lg:pb-0">
+    <div
+      className="lacquer pb-28 lg:pb-0"
+      onClickCapture={(e) => {
+        // Đo mọi lượt bấm vào lối đi tới Studio (hero, thẻ dịp, bảng giá, thanh đáy).
+        const link = (e.target as HTMLElement).closest('a[href*="studio"]');
+        if (link) track('landing_cta_click', { props: { href: link.getAttribute('href') ?? '' } });
+      }}
+    >
       <div className="grain layer-grain" aria-hidden="true" />
       {/* ================= HERO ================= */}
       <section className="mx-auto max-w-6xl px-4 pt-14 pb-20 sm:px-6 sm:pt-20 sm:pb-28">
@@ -370,6 +378,12 @@ export const LandingPage: React.FC = () => {
               );
             })}
           </div>
+
+          <p className="measure mt-6 text-sm text-ink-muted">
+            {locale === 'vi'
+              ? `Chưa muốn trả? Mọi món quà đều xem trọn vẹn miễn phí, và có thể gửi thử ${PLANS.free_draft.durationDays} ngày (tối đa 5 ảnh, 1 video).`
+              : `Not ready to pay? Every gift previews in full for free, and can be shared for ${PLANS.free_draft.durationDays} days (up to 5 photos, 1 video).`}
+          </p>
 
           {/* Bespoke không phải một bậc giá ngang hàng, nên không trình bày
               như cột thứ tư. */}

@@ -120,12 +120,10 @@ export const StoryTimelinePlayer: React.FC<StoryTimelinePlayerProps> = ({
         />
       </div>
 
-      {/* Preview Watermark Overlay */}
-      {!gift.isPaid && (
-        <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-          <span className="-rotate-12 select-none text-2xl sm:text-4xl font-bold tracking-[0.35em] text-rose-400/20 uppercase">
-            LOVE GIFT 3D PREVIEW
-          </span>
+      {/* Gửi thử miễn phí: một dấu nhỏ ở góc, không phủ lên ảnh. Chủ quà không thấy. */}
+      {!gift.isPaid && !gift.isOwner && (
+        <div className="pointer-events-none layer-ui absolute bottom-3 left-3 rounded-full bg-black/45 px-3 py-1 text-xs text-white/85">
+          {gift.locale === 'vi' ? 'Làm bằng Love Gift' : 'Made with Love Gift'}
         </div>
       )}
 

@@ -1,5 +1,5 @@
 // Supabase Scheduled Edge Function: 2-Tier Storage TTL Cleanup
-// Tier 1: Purge unpaid drafts older than 48 hours
+// Tier 1: Purge unpaid drafts older than 30 days (giữ lâu để người làm dở còn quay lại trả tiền)
 // Tier 2: Mark expired gifts past their 7-day grace_until window and return R2 keys for deletion
 
 import { serve } from 'https://deno.land/std@0.224.0/http/server.ts';
@@ -18,9 +18,9 @@ serve(async (req: Request) => {
   );
 
   const nowIso = new Date().toISOString();
-  const draftCutoffIso = new Date(Date.now() - 48 * 3600_000).toISOString();
+  const draftCutoffIso = new Date(Date.now() - 30 * 86_400_000).toISOString();
 
-  // 1. Find stale unpaid drafts (> 48h)
+  // 1. Find stale unpaid drafts (> 30 ngày)
   const { data: staleDrafts } = await supabase
     .from('gifts')
     .select('id')

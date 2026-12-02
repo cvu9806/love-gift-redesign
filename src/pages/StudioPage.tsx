@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   ArrowDown,
@@ -36,6 +36,8 @@ import {
 import { giftRepository, slugify } from '../services/giftRepository';
 import { WebGLBackdrop } from '../engine/WebGLBackdrop';
 import { PaymentModal } from '../components/PaymentModal';
+import { track } from '../lib/analytics';
+import { PLANS, formatMoney } from '../config/plans';
 import { VoiceRecorder } from '../components/VoiceRecorder';
 
 const LAYOUT_OPTIONS: { id: SceneLayoutStyle; label: { vi: string; en: string } }[] = [
@@ -93,6 +95,13 @@ export const StudioPage: React.FC = () => {
   const [toast, setToast] = useState('');
 
   const theme = THEMES[themeId];
+
+  useEffect(() => {
+    track('studio_start', {
+      props: { theme: initialTheme, ref: searchParams.get('ref') ?? '' },
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const totalBytes = useMemo(
     () => scenes.reduce((acc, s) => acc + (s.sizeBytes ?? 0), 0),
     [scenes]
@@ -162,7 +171,7 @@ export const StudioPage: React.FC = () => {
   };
 
   const persistDraft = async (): Promise<GiftRecord> => {
-    const existingId = savedGift?.id ?? `gift-${Date.now()}`;
+    const existingId = savedGift?.id ?? crypto.randomUUID();
     const existingSlug = savedGift?.slug ?? slugify(`${recipientName}-${title}`);
     const record: GiftRecord = {
       id: existingId,
@@ -222,9 +231,9 @@ export const StudioPage: React.FC = () => {
       graceUntil: savedGift?.graceUntil,
       reactions: savedGift?.reactions ?? [],
     };
-    await giftRepository.saveGift(record);
-    setSavedGift(record);
-    return record;
+    const saved = await giftRepository.saveGift(record);
+    setSavedGift(saved);
+    return saved;
   };
 
   const handleSaveDraftClick = async () => {
@@ -235,6 +244,7 @@ export const StudioPage: React.FC = () => {
 
   const handleOpenPreview = async () => {
     const record = await persistDraft();
+    track('preview_open', { slug: record.slug });
     navigate(`/g/${record.slug}`);
   };
 
@@ -919,24 +929,37 @@ export const StudioPage: React.FC = () => {
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
+            <div className="mx-auto max-w-md space-y-3 pt-2">
               <button
                 type="button"
                 onClick={handleOpenPreview}
-                className="inline-flex items-center gap-2 rounded-full border border-amber-200/40 bg-white/8 px-6 py-3 text-sm font-medium text-amber-100 hover:bg-white/15 cursor-pointer"
+                className="btn-gold w-full !min-h-[3.25rem] !text-base"
               >
-                <Eye className="h-4 w-4" />
-                <span>{t('studioPreviewBtn')}</span>
+                <Eye className="h-5 w-5" aria-hidden="true" />
+                <span>{locale === 'vi' ? 'Xem trọn vẹn món quà' : 'Watch the full gift'}</span>
               </button>
-
+              <p className="text-xs text-ink-muted">
+                {locale === 'vi'
+                  ? 'Xem miễn phí, không bị làm mờ. Hài lòng rồi mới gửi.'
+                  : 'Free and unblurred. Send it only when you love it.'}
+              </p>
               <button
                 type="button"
                 onClick={handleOpenCheckout}
-                className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-amber-200 to-rose-200 px-7 py-3 text-sm font-semibold text-stone-950 shadow-lg hover:brightness-105 cursor-pointer"
+                className="btn-seal w-full !min-h-[3.25rem] !text-base"
               >
-                <Sparkles className="h-4 w-4" />
-                <span>{t('studioUnlockBtn')}</span>
+                <Sparkles className="h-5 w-5" aria-hidden="true" />
+                <span>
+                  {locale === 'vi'
+                    ? `Gửi cho ${recipientName.trim() || 'người ấy'}`
+                    : `Send to ${recipientName.trim() || 'them'}`}
+                </span>
               </button>
+              <p className="text-xs text-ink-muted">
+                {locale === 'vi'
+                  ? `Từ ${formatMoney(PLANS.moment_30d.priceVnd, 'VND')}, trả một lần. Hoặc gửi thử miễn phí ${PLANS.free_draft.durationDays} ngày.`
+                  : `From ${formatMoney(PLANS.moment_30d.priceUsd, 'USD')}, one-time. Or share a free ${PLANS.free_draft.durationDays}-day preview.`}
+              </p>
             </div>
           </div>
         )}
@@ -969,6 +992,12 @@ export const StudioPage: React.FC = () => {
           gift={savedGift}
           onClose={() => setShowCheckout(false)}
           onSuccess={(updated) => setSavedGift(updated)}
+          onFreeShare={async () => {
+            const shared = await giftRepository.publishFreeShare(savedGift);
+            track('free_share', { slug: shared.slug });
+            setSavedGift(shared);
+            navigate(`/g/${shared.slug}`);
+          }}
         />
       )}
     </div>

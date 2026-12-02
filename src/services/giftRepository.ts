@@ -11,6 +11,9 @@ import {
 } from '../types/gift';
 import { PLANS, calculateCheckoutTotal } from '../config/plans';
 import { createDemoGifts } from '../themes/themeRegistry';
+import { markOwned, isOwnedLocally } from '../lib/ownership';
+import { isLiveMode } from './cloud/client';
+import { cloudRepository } from './cloud/cloudRepository';
 
 const DB_NAME = 'love_gift_sandbox_v7';
 const DB_VERSION = 1;
@@ -122,12 +125,14 @@ export function getDaysRemaining(gift: GiftRecord): number {
 }
 
 export function isGiftExpired(gift: GiftRecord): boolean {
-  if (!gift.isPaid || gift.isDemo) return false;
+  // Quà mẫu không bao giờ hết hạn. Quà gửi thử miễn phí CŨNG hết hạn (đó chính
+  // là lý do để người gửi nâng cấp); bản nháp chưa gửi thì chưa có hạn.
+  if (gift.isDemo) return false;
   if (!gift.expiresAt) return false;
   return Date.now() > new Date(gift.expiresAt).getTime();
 }
 
-export const giftRepository = {
+const sandboxRepository = {
   async listGifts(includeDemos = true): Promise<GiftRecord[]> {
     await ensureSeeded();
     const all = await idbGetAll<GiftRecord>(STORE_GIFTS);
@@ -358,4 +363,93 @@ export const giftRepository = {
     await idbPut(STORE_GIFTS, updated);
     return updated;
   },
+};
+
+/**
+ * Cửa duy nhất mà giao diện dùng để lưu/đọc dữ liệu.
+ *  - sandbox: IndexedDB trong trình duyệt (thử giao diện, link chỉ mở được trên máy này).
+ *  - live: Supabase (link mở được trên mọi thiết bị, thanh toán thật).
+ */
+export const giftRepository = {
+  async listGifts(includeDemos = true): Promise<GiftRecord[]> {
+    return isLiveMode() ? cloudRepository.listGifts() : sandboxRepository.listGifts(includeDemos);
+  },
+
+  async getBySlug(slug: string): Promise<GiftRecord | null> {
+    if (isLiveMode()) return cloudRepository.getBySlug(slug);
+    const gift = await sandboxRepository.getBySlug(slug);
+    return gift ? { ...gift, isOwner: !gift.isDemo && isOwnedLocally(gift.id) } : null;
+  },
+
+  async saveGift(gift: GiftRecord): Promise<GiftRecord> {
+    if (isLiveMode()) return cloudRepository.saveGift(gift);
+    markOwned(gift.id);
+    const saved = await sandboxRepository.saveGift(gift);
+    return { ...saved, isOwner: true };
+  },
+
+  /**
+   * Gửi thử miễn phí: đặt hạn vài ngày để người gửi cho người nhận xem thử.
+   * Máy chủ (live) tự kiểm giới hạn số ảnh/video; sandbox kiểm ở đây.
+   */
+  async publishFreeShare(gift: GiftRecord): Promise<GiftRecord> {
+    if (isLiveMode()) {
+      await cloudRepository.publishFreeShare(gift.id);
+      const fresh = await cloudRepository.getBySlug(gift.slug);
+      if (!fresh) throw new Error('GIFT_NOT_FOUND');
+      return fresh;
+    }
+    const plan = PLANS.free_draft;
+    if (gift.scenes.length > plan.maxImages + plan.maxVideos) throw new Error('FREE_LIMIT_SCENES');
+    const now = Date.now();
+    const next: GiftRecord = {
+      ...gift,
+      status: 'published',
+      publishedAt: gift.publishedAt ?? new Date(now).toISOString(),
+      expiresAt: gift.expiresAt ?? new Date(now + plan.durationDays * 86400_000).toISOString(),
+      graceUntil: gift.graceUntil ?? new Date(now + (plan.durationDays + 7) * 86400_000).toISOString(),
+    };
+    await sandboxRepository.saveGift(next);
+    return { ...next, isOwner: true };
+  },
+
+  unlockOrExtendGift: sandboxRepository.unlockOrExtendGift,
+
+  async addReaction(
+    giftId: string,
+    reaction: Omit<GiftReaction, 'id' | 'createdAt'>,
+    current?: GiftRecord
+  ): Promise<GiftRecord | null> {
+    return isLiveMode()
+      ? cloudRepository.addReaction(giftId, reaction, current)
+      : sandboxRepository.addReaction(giftId, reaction);
+  },
+
+  async appendSceneToGift(
+    slugOrId: string,
+    sceneInput: Omit<GiftRecord['scenes'][number], 'id' | 'sortOrder'>
+  ): Promise<GiftRecord | null> {
+    return isLiveMode()
+      ? cloudRepository.appendSceneToGift(slugOrId, sceneInput)
+      : sandboxRepository.appendSceneToGift(slugOrId, sceneInput);
+  },
+
+  async listOrders(): Promise<OrderRecord[]> {
+    return isLiveMode() ? cloudRepository.listOrders() : sandboxRepository.listOrders();
+  },
+
+  async createBespokeRequest(
+    input: Omit<BespokeRequestRecord, 'id' | 'status' | 'createdAt'>
+  ): Promise<BespokeRequestRecord> {
+    return isLiveMode()
+      ? cloudRepository.createBespokeRequest(input)
+      : sandboxRepository.createBespokeRequest(input);
+  },
+
+  // Chưa chạy ở chế độ live: vẫn dùng IndexedDB (xem docs/GO_LIVE.md, mục "Chưa làm").
+  listBespokeRequests: sandboxRepository.listBespokeRequests,
+  redeemVoucher: sandboxRepository.redeemVoucher,
+  createPartnerBatch: sandboxRepository.createPartnerBatch,
+  listPartnerBatches: sandboxRepository.listPartnerBatches,
+  lightMemorialCandle: sandboxRepository.lightMemorialCandle,
 };

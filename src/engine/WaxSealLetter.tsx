@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Download, Heart, Lock, Mic, Send, Sparkles } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -7,6 +7,7 @@ import { TRANSLATIONS } from '../i18n/translations';
 import { giftRepository } from '../services/giftRepository';
 import { downloadStoryKeepsakeCard } from '../lib/storyCardExporter';
 import { audioManager } from '../lib/audioManager';
+import { track } from '../lib/analytics';
 import { THEMES } from '../themes/themeRegistry';
 import { VoiceRecorder } from '../components/VoiceRecorder';
 import { GoldenTicketVoucher } from './GoldenTicketVoucher';
@@ -36,8 +37,14 @@ export const WaxSealLetter: React.FC<WaxSealLetterProps> = ({
   const [sent, setSent] = useState(false);
 
   const paragraphs = gift.letterContent.split('\n').filter((p) => p.trim().length > 0);
-  const previewParagraph = paragraphs[0] ?? gift.letterContent.slice(0, 120);
-  const lockedRemainder = paragraphs.slice(1);
+  // Phần "trọn vẹn" (phong bì ưu đãi, sổ lưu bút, nến tưởng niệm) thuộc bản trả tiền.
+  // Chủ quà luôn thấy để biết mình đang mua gì.
+  const premium = gift.isPaid || Boolean(gift.isOwner);
+
+  useEffect(() => {
+    if (!gift.isOwner) track('recipient_finale', { slug: gift.slug });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handleUnsealEnvelope = () => {
     if (envelopePhase !== 'sealed') return;
@@ -56,7 +63,7 @@ export const WaxSealLetter: React.FC<WaxSealLetterProps> = ({
       emotionEmoji: emoji,
       message: message.trim() || (gift.locale === 'vi' ? 'Đã gửi một tin nhắn thoại cảm xúc' : 'Sent a voice reply'),
       voiceReplyUrl,
-    });
+    }, gift);
     if (updated && onGiftUpdated) {
       onGiftUpdated(updated);
     }
@@ -194,7 +201,7 @@ export const WaxSealLetter: React.FC<WaxSealLetterProps> = ({
               </div>
 
               {/* Voice Letter Player with Auto Audio Ducking */}
-              {gift.isPaid && gift.voiceLetterUrl && (
+              {gift.voiceLetterUrl && (
                 <div className="mb-6 rounded-2xl border border-rose-300/35 bg-rose-400/10 p-4 space-y-2">
                   <div className="flex items-center gap-2 text-xs font-semibold text-amber-200">
                     <Mic className="h-4 w-4 text-rose-400" />
@@ -216,7 +223,8 @@ export const WaxSealLetter: React.FC<WaxSealLetterProps> = ({
               )}
 
               {/* Full Letter with Handwritten Ink Reveal if Paid; Smart Preview Lock if Unpaid */}
-              {gift.isPaid ? (
+              {/* Ai cũng đọc trọn lá thư. Lời nhắn là phần cảm xúc nhất của món quà; khóa nó
+                  làm người nhận hụt hẫng và người gửi xấu hổ. Tiền thu ở lúc GỬI, không phải lúc ĐỌC. */}
                 <div className="space-y-4">
                   <div className="flex justify-end">
                     <button
@@ -263,54 +271,15 @@ export const WaxSealLetter: React.FC<WaxSealLetterProps> = ({
                     </motion.p>
                   </div>
                 </div>
-              ) : (
-                <div className="relative">
-                  <p className="text-base sm:text-lg leading-relaxed text-stone-200/95 font-display mb-4">
-                    {previewParagraph}
-                  </p>
-                  <div className="select-none blur-[6px] opacity-55 space-y-3 text-base sm:text-lg leading-relaxed text-stone-300 font-display pointer-events-none">
-                    {(lockedRemainder.length > 0
-                      ? lockedRemainder
-                      : [
-                          'Mọi khoảnh khắc ngọt ngào nhất và lời nhắn chân thành nhất đang chờ được mở khóa trọn vẹn.',
-                        ]
-                    ).map((p, idx) => (
-                      <p key={idx}>{p}</p>
-                    ))}
-                  </div>
-
-                  {/* Smart Preview Lock Overlay */}
-                  <div className="mt-6 rounded-2xl border border-amber-300/35 bg-stone-950/85 p-6 text-center backdrop-blur-md">
-                    <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-amber-300/15 text-amber-200">
-                      <Lock className="h-5 w-5" />
-                    </div>
-                    <h3 className="font-display text-xl sm:text-2xl text-amber-100 mb-2">
-                      {dict.viewerSmartLockTitle}
-                    </h3>
-                    <p className="text-xs sm:text-sm text-stone-300 max-w-md mx-auto mb-5">
-                      {dict.viewerSmartLockDesc}
-                    </p>
-                    {onRequestUnlock && (
-                      <button
-                        onClick={onRequestUnlock}
-                        className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-amber-200 to-rose-200 px-6 py-3 text-sm font-semibold text-stone-950 shadow-lg hover:brightness-105 transition cursor-pointer"
-                      >
-                        <Sparkles className="h-4 w-4" />
-                        <span>{dict.viewerUnlockNow}</span>
-                      </button>
-                    )}
-                  </div>
-                </div>
-              )}
             </div>
 
             {/* Interactive Eternal Memorial Candle Wall for Memorial Sanctuary Theme */}
-            {gift.isPaid && gift.themeId === 'memorial' && onGiftUpdated && (
+            {premium && gift.themeId === 'memorial' && onGiftUpdated && (
               <MemorialCandleWall gift={gift} onGiftUpdated={onGiftUpdated} />
             )}
 
             {/* Act 3 — Hidden Golden Ticket Privilege Voucher */}
-            {gift.isPaid && gift.giftVoucher && (
+            {premium && gift.giftVoucher && (
               <GoldenTicketVoucher
                 voucher={gift.giftVoucher}
                 recipientName={gift.recipientName}
@@ -324,7 +293,7 @@ export const WaxSealLetter: React.FC<WaxSealLetterProps> = ({
             )}
 
             {/* Recipient Reaction Guestbook */}
-            {gift.isPaid && (
+            {premium && (
               <div className="glass-luxury rounded-[28px] p-6 sm:p-8">
                 <h3 className="font-display text-2xl text-amber-100 mb-4 flex items-center gap-2">
                   <Heart className="h-5 w-5 text-rose-400" />
@@ -417,30 +386,41 @@ export const WaxSealLetter: React.FC<WaxSealLetterProps> = ({
               </div>
             )}
 
-            {/* End-Screen Viral Loop */}
-            <div className="glass-luxury rounded-[28px] p-6 text-center">
-              <p className="text-xs uppercase tracking-[0.2em] text-stone-400 mb-4">
+            {/* Vòng lan truyền: người nhận vừa xúc động là lúc họ muốn tặng lại. */}
+            <div className="panel p-6 text-center sm:p-8">
+              <p className="font-display text-xl text-ink sm:text-2xl">
                 {gift.locale === 'vi'
-                  ? 'Món quà này được tạo riêng trên Love Gift'
-                  : 'Crafted exclusively on Love Gift'}
+                  ? 'Có ai bạn muốn làm họ xúc động như thế này không?'
+                  : 'Is there someone you want to move like this?'}
               </p>
-              <div className="flex flex-wrap items-center justify-center gap-3">
+              <p className="mx-auto mt-2 max-w-md text-sm text-ink-muted">
+                {gift.locale === 'vi'
+                  ? 'Tạo một món quà tương tự trong vài phút. Xem trước trọn vẹn miễn phí.'
+                  : 'Make a gift like this in minutes. Full preview is free.'}
+              </p>
+              <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
                 <Link
-                  to={`/studio?theme=${gift.themeId}&promo=REPLY20`}
-                  className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-amber-200 to-rose-200 px-5 py-2.5 text-xs font-semibold text-stone-950 hover:brightness-105 transition"
+                  to={`/studio?theme=${gift.themeId}&ref=${encodeURIComponent(gift.slug)}`}
+                  onClick={() => track('recipient_cta_click', { slug: gift.slug })}
+                  className="btn-seal"
                 >
-                  <Sparkles className="h-4 w-4" />
+                  <Sparkles className="h-4 w-4" aria-hidden="true" />
                   <span>{dict.viewerViralReply}</span>
                 </Link>
                 <button
                   type="button"
                   onClick={() => downloadStoryKeepsakeCard(gift)}
-                  className="inline-flex items-center gap-2 rounded-full border border-amber-200/30 bg-white/5 px-5 py-2.5 text-xs font-medium text-amber-100 hover:bg-white/10 transition cursor-pointer"
+                  className="btn-quiet"
                 >
-                  <Download className="h-4 w-4" />
+                  <Download className="h-4 w-4" aria-hidden="true" />
                   <span>{dict.viewerViralCard}</span>
                 </button>
               </div>
+              {!gift.isPaid && !gift.isOwner && (
+                <p className="mt-5 text-xs text-ink-subtle">
+                  {gift.locale === 'vi' ? 'Làm bằng Love Gift' : 'Made with Love Gift'}
+                </p>
+              )}
             </div>
           </motion.div>
         )}

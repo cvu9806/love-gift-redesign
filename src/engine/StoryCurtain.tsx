@@ -1,3 +1,4 @@
+import { giftNeedsPasscode, verifyPasscode } from '../lib/passcode';
 import React, { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Clock, Lock, Sparkles } from 'lucide-react';
@@ -37,7 +38,24 @@ export const StoryCurtain: React.FC<StoryCurtainProps> = ({
   const startTimeRef = useRef(0);
   const openedRef = useRef(false);
 
-  const needsPasscode = Boolean(gift.passcode && gift.passcode.trim().length > 0);
+  const needsPasscode = giftNeedsPasscode(gift);
+  // Băm là bất đồng bộ nhưng các trình xử lý bấm/giữ lại cần câu trả lời ngay,
+  // nên tính trước mỗi khi người dùng gõ và đọc kết quả từ ref.
+  const passOkRef = useRef(!needsPasscode);
+  useEffect(() => {
+    let alive = true;
+    if (!needsPasscode) {
+      passOkRef.current = true;
+      return;
+    }
+    passOkRef.current = false;
+    void verifyPasscode(gift, passcodeInput).then((ok) => {
+      if (alive) passOkRef.current = ok;
+    });
+    return () => {
+      alive = false;
+    };
+  }, [gift, needsPasscode, passcodeInput]);
   const unlockTs = gift.unlockAt ? new Date(gift.unlockAt).getTime() : 0;
   const remainingMs = Math.max(0, unlockTs - nowTs);
   const isTimeLocked = Boolean(unlockTs > nowTs && !bypassCapsule);
@@ -50,7 +68,7 @@ export const StoryCurtain: React.FC<StoryCurtainProps> = ({
 
   const validatePasscode = (): boolean => {
     if (!needsPasscode) return true;
-    if (passcodeInput.trim().toLowerCase() !== gift.passcode!.trim().toLowerCase()) {
+    if (!passOkRef.current) {
       setError(true);
       return false;
     }

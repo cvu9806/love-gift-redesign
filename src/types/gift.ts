@@ -13,7 +13,7 @@ export type ThemeId =
   | 'baby'
   | 'memorial';
 
-export type PlanTierId = 'free_draft' | 'moment_30d' | 'memory_1y' | 'forever_5y' | 'bespoke';
+export type PlanTierId = 'free_draft' | 'moment_30d' | 'memory_1y' | 'lifetime' | 'bespoke';
 
 export type SceneLayoutStyle = 'ken_burns' | 'polaroid' | 'coverflow' | 'cinematic_wide';
 
@@ -94,6 +94,8 @@ export interface GiftRecord {
   openingQuote: string;
   letterContent: string;
   passcode?: string;
+  /** Chế độ live: băm SHA-256 của mã khóa, không bao giờ lưu mã gốc. */
+  passcodeHash?: string;
   unlockAt?: string;
   voiceLetterUrl?: string;
   allowGroupContributions?: boolean;
@@ -117,6 +119,8 @@ export interface GiftRecord {
   graceUntil?: string;
   reactions: GiftReaction[];
   isDemo?: boolean;
+  /** Chỉ phía client: người đang xem có phải chủ món quà không. */
+  isOwner?: boolean;
 }
 
 export interface OrderRecord {

@@ -1,7 +1,7 @@
 import React, { Suspense, lazy, useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Lock, RotateCcw, Volume2, VolumeX } from 'lucide-react';
+import { Check, Copy, Loader2, Lock, RotateCcw, Volume2, VolumeX } from 'lucide-react';
 import { GiftRecord } from '../types/gift';
 import { giftRepository, isGiftExpired } from '../services/giftRepository';
 import { TRANSLATIONS } from '../i18n/translations';
@@ -11,6 +11,16 @@ import { ShakeBloomCanvas } from '../engine/ShakeBloomCanvas';
 import { LiveCoPresenceOverlay } from '../engine/LiveCoPresenceOverlay';
 import { PaymentModal } from '../components/PaymentModal';
 import { audioManager } from '../lib/audioManager';
+import { track } from '../lib/analytics';
+import { buildShareUrl } from '../lib/publicUrl';
+import { isLiveMode } from '../services/cloud/client';
+import {
+  clearPendingOrder,
+  fetchUnlockedGift,
+  readPendingOrder,
+  waitForPayment,
+} from '../services/payments';
+import { PLANS, formatMoney } from '../config/plans';
 
 /*
  * Trang này là trang quan trọng nhất của sản phẩm: nó được mở trên điện
@@ -60,6 +70,9 @@ export const GiftViewerPage: React.FC = () => {
   const [chargeProgress, setChargeProgress] = useState(0);
   const [bursting, setBursting] = useState(false);
   const [petalBurstNonce, setPetalBurstNonce] = useState(0);
+  const [confirming, setConfirming] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const navigate = useNavigate();
 
   useEffect(() => {
     let active = true;
@@ -77,6 +90,35 @@ export const GiftViewerPage: React.FC = () => {
       audioManager.stop();
     };
   }, [slug]);
+
+  // Vừa quay về từ cổng thanh toán (hoặc đã đóng tab giữa chừng): nếu có đơn đang
+  // chờ của món quà này thì hỏi lại đến khi tiền về, rồi mở khóa ngay.
+  useEffect(() => {
+    if (!gift || !gift.isOwner || gift.isPaid || !isLiveMode()) return;
+    const pending = readPendingOrder();
+    if (!pending || pending.giftId !== gift.id) return;
+    const ctrl = new AbortController();
+    setConfirming(true);
+    void waitForPayment(pending.orderCode, { signal: ctrl.signal, timeoutMs: 5 * 60_000 }).then(
+      async (outcome) => {
+        if (ctrl.signal.aborted) return;
+        if (outcome === 'paid') {
+          const unlocked = await fetchUnlockedGift(gift.id);
+          clearPendingOrder();
+          if (unlocked) {
+            track('payment_paid', { slug: unlocked.slug, props: { via: 'return' } });
+            setGift(unlocked);
+            if (unlocked.slug !== slug) navigate(`/g/${unlocked.slug}`, { replace: true });
+          }
+        } else if (outcome !== 'timeout') {
+          clearPendingOrder();
+        }
+        setConfirming(false);
+      }
+    );
+    return () => ctrl.abort();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gift?.id, gift?.isPaid, gift?.isOwner]);
 
   // Chưa biết locale của món quà, nên dùng ngôn ngữ giao diện của người xem.
   const shellDict = TRANSLATIONS[locale] ?? TRANSLATIONS.vi;
@@ -112,6 +154,7 @@ export const GiftViewerPage: React.FC = () => {
     setBursting(false);
     setChargeProgress(0);
     audioManager.start(gift.musicTrackId);
+    if (!gift.isOwner) track('recipient_open', { slug: gift.slug });
     setStage('story');
   };
 
@@ -135,17 +178,74 @@ export const GiftViewerPage: React.FC = () => {
       <CelebrationCanvas themeId={gift.themeId} active={stage === 'finale' && !expired} />
       {!expired && <LiveCoPresenceOverlay slug={gift.slug} locale={gift.locale} />}
 
-      {/* Preview Watermark Top Bar */}
-      {!gift.isPaid && (
-        <div className="layer-chrome sticky top-16 flex flex-wrap items-center justify-center gap-3 border-b border-line bg-surface/95 px-4 py-2.5 text-center text-sm text-ink-muted backdrop-blur-md">
-          <span>{dict.viewerPreviewBanner}</span>
-          <button
-            type="button"
-            onClick={() => setShowCheckout(true)}
-            className="btn-seal !px-4 !py-1.5 !text-xs cursor-pointer"
-          >
-            {dict.viewerUnlockNow}
-          </button>
+      {/* Thanh dành RIÊNG cho chủ quà. Người nhận không bao giờ thấy lời mời trả tiền. */}
+      {gift.isOwner && !gift.isDemo && (
+        <div className="layer-chrome sticky top-16 border-b border-line bg-surface/95 px-4 py-3 backdrop-blur-md">
+          <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-center gap-x-4 gap-y-2 text-center text-sm text-ink-muted">
+            {confirming ? (
+              <span className="inline-flex items-center gap-2 text-ink" role="status">
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                {gift.locale === 'vi' ? 'Đang xác nhận thanh toán…' : 'Confirming your payment…'}
+              </span>
+            ) : gift.isPaid ? (
+              <>
+                <span className="inline-flex items-center gap-2 text-ink">
+                  <Check className="h-4 w-4 text-gold" aria-hidden="true" />
+                  {gift.locale === 'vi' ? 'Món quà đã sẵn sàng để gửi' : 'Your gift is ready to send'}
+                </span>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await navigator.clipboard?.writeText(buildShareUrl(`/g/${gift.slug}`));
+                    track('share_copy', { slug: gift.slug });
+                    setCopied(true);
+                    setTimeout(() => setCopied(false), 2000);
+                  }}
+                  className="btn-gold !min-h-10 !px-4 !py-2 !text-sm"
+                >
+                  {copied ? <Check className="h-4 w-4" aria-hidden="true" /> : <Copy className="h-4 w-4" aria-hidden="true" />}
+                  {copied ? (gift.locale === 'vi' ? 'Đã chép' : 'Copied') : gift.locale === 'vi' ? 'Sao chép link gửi' : 'Copy share link'}
+                </button>
+              </>
+            ) : gift.status === 'published' ? (
+              <>
+                <span>
+                  {gift.locale === 'vi'
+                    ? 'Link gửi thử đang mở. Giữ lâu hơn và bỏ dòng thương hiệu:'
+                    : 'Your preview link is live. Keep it longer and drop the branding:'}
+                </span>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await navigator.clipboard?.writeText(buildShareUrl(`/g/${gift.slug}`));
+                    track('share_copy', { slug: gift.slug });
+                    setCopied(true);
+                    setTimeout(() => setCopied(false), 2000);
+                  }}
+                  className="btn-quiet !min-h-10 !px-4 !py-2 !text-sm"
+                >
+                  {copied ? <Check className="h-4 w-4" aria-hidden="true" /> : <Copy className="h-4 w-4" aria-hidden="true" />}
+                  {gift.locale === 'vi' ? 'Chép link' : 'Copy link'}
+                </button>
+                <button type="button" onClick={() => setShowCheckout(true)} className="btn-seal !min-h-10 !px-4 !py-2 !text-sm">
+                  {gift.locale === 'vi' ? 'Giữ lâu hơn' : 'Keep it longer'}
+                </button>
+              </>
+            ) : (
+              <>
+                <span>
+                  {gift.locale === 'vi'
+                    ? 'Đây là bản xem trước trọn vẹn của riêng bạn. Người nhận chưa thấy gì.'
+                    : 'This is your own full preview. The recipient has not seen anything yet.'}
+                </span>
+                <button type="button" onClick={() => setShowCheckout(true)} className="btn-seal !min-h-10 !px-4 !py-2 !text-sm">
+                  {gift.locale === 'vi'
+                    ? `Gửi cho ${gift.recipientName} · từ ${formatMoney(PLANS.moment_30d.priceVnd, 'VND')}`
+                    : `Send to ${gift.recipientName} · from ${formatMoney(PLANS.moment_30d.priceUsd, 'USD')}`}
+                </button>
+              </>
+            )}
+          </div>
         </div>
       )}
 
@@ -197,14 +297,29 @@ export const GiftViewerPage: React.FC = () => {
               <Lock className="h-5 w-5" aria-hidden="true" />
             </div>
             <h1 className="type-section mt-6 font-display text-ink">{dict.viewerExpiredTitle}</h1>
-            <p className="mt-4 text-base text-ink-muted">{dict.viewerExpiredDesc}</p>
-            <button
-              type="button"
-              onClick={() => setShowCheckout(true)}
-              className="btn-seal mt-8 cursor-pointer"
-            >
-              {dict.viewerWakeUpBtn}
-            </button>
+            {gift.isOwner ? (
+              <>
+                <p className="mt-4 text-base text-ink-muted">{dict.viewerExpiredDesc}</p>
+                <button type="button" onClick={() => setShowCheckout(true)} className="btn-seal mt-8">
+                  {dict.viewerWakeUpBtn}
+                </button>
+              </>
+            ) : (
+              <>
+                <p className="mt-4 text-base text-ink-muted">
+                  {gift.locale === 'vi'
+                    ? `Link này đã hết hạn. Hãy nhắn ${gift.senderName} để họ gia hạn và gửi lại cho bạn.`
+                    : `This link has expired. Ask ${gift.senderName} to renew it and send it again.`}
+                </p>
+                <Link
+                  to={`/studio?theme=${gift.themeId}&ref=${encodeURIComponent(gift.slug)}`}
+                  onClick={() => track('recipient_cta_click', { slug: gift.slug, props: { from: 'expired' } })}
+                  className="btn-quiet mt-8"
+                >
+                  {gift.locale === 'vi' ? 'Tạo một món quà của riêng bạn' : 'Make a gift of your own'}
+                </Link>
+              </>
+            )}
           </div>
         </div>
       ) : (
@@ -313,9 +428,18 @@ export const GiftViewerPage: React.FC = () => {
       {showCheckout && (
         <PaymentModal
           gift={gift}
-          isExtension={expired}
+          isExtension={gift.isPaid && expired}
           onClose={() => setShowCheckout(false)}
           onSuccess={(updated) => setGift(updated)}
+          onFreeShare={
+            gift.isPaid || gift.status === 'published' || expired
+              ? undefined
+              : async () => {
+                  const shared = await giftRepository.publishFreeShare(gift);
+                  track('free_share', { slug: shared.slug });
+                  setGift(shared);
+                }
+          }
         />
       )}
     </div>

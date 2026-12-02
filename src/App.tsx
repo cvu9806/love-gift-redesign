@@ -4,6 +4,7 @@ import { I18nProvider } from './i18n/I18nContext';
 import { AppearanceProvider } from './context/AppearanceContext';
 import { isHashRoutingEnabled } from './lib/publicUrl';
 import { Navbar } from './components/Navbar';
+import { Footer } from './components/Footer';
 import { LandingPage } from './pages/LandingPage';
 
 /*
@@ -30,6 +31,7 @@ const BespokePage = lazy(() =>
 const DashboardPage = lazy(() =>
   import('./pages/DashboardPage').then((m) => ({ default: m.DashboardPage }))
 );
+const LegalPage = lazy(() => import('./pages/LegalPage').then((m) => ({ default: m.LegalPage })));
 const PartnerPortalPage = lazy(() =>
   import('./pages/PartnerPortalPage').then((m) => ({ default: m.PartnerPortalPage }))
 );
@@ -59,10 +61,12 @@ export const App: React.FC = () => {
                   <Route path="/bespoke" element={<BespokePage />} />
                   <Route path="/partner" element={<PartnerPortalPage />} />
                   <Route path="/dashboard" element={<DashboardPage />} />
+                  <Route path="/legal/:doc" element={<LegalPage />} />
                   <Route path="*" element={<LandingPage />} />
                 </Routes>
               </Suspense>
             </main>
+            <Footer />
           </div>
         </RouterComponent>
       </I18nProvider>

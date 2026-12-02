@@ -36,6 +36,11 @@ jobs:
       - name: Build for GitHub Pages
         env:
           GITHUB_PAGES: 'true'
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+          VITE_PAYMENT_MODE: ${{ vars.VITE_PAYMENT_MODE }}
+          VITE_CONTACT_EMAIL: ${{ vars.VITE_CONTACT_EMAIL }}
+          VITE_BUSINESS_NAME: ${{ vars.VITE_BUSINESS_NAME }}
         run: npm run build
 
       - name: Configure Pages

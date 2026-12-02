@@ -27,8 +27,8 @@ describe('Love Gift Core Business Logic, Sensory Rituals & Expansion', () => {
       99000 + 29000 + 19000
     );
     expect(calculateCheckoutTotal('memory_1y', ['vanity_url'], 'USD')).toBe(12.98);
-    expect(calculateCheckoutTotal('forever_5y', ['vanity_url', 'passcode_lock'], 'VND')).toBe(
-      249000
+    expect(calculateCheckoutTotal('lifetime', ['vanity_url', 'passcode_lock'], 'VND')).toBe(
+      199000
     );
     expect(calculateCheckoutTotal('memory_1y', [], 'VND', true)).toBe(49000);
     expect(formatMoney(99000, 'VND')).toContain('99.000');
