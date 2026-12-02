@@ -107,6 +107,7 @@
 :root {
   --z-backdrop: -2; /* nền 3D chạy suốt trang */
   --z-effect: -1; /* hiệu ứng nền: pháo giấy, hạt bay quanh nội dung */
+  --z-grain: 1; /* vân nhiễu: trên nền, vẫn dưới mọi nội dung */
   --z-effect-fore: 5; /* hiệu ứng trong màn kể chuyện: trên ảnh, dưới chữ */
   --z-content: 10; /* chữ và màn thao tác */
   --z-ui: 20; /* điều khiển nằm trong màn thao tác */
@@ -120,6 +121,9 @@
 }
 .layer-effect {
   z-index: var(--z-effect);
+}
+.layer-grain {
+  z-index: var(--z-grain);
 }
 .layer-effect-fore {
   z-index: var(--z-effect-fore);
@@ -278,6 +282,78 @@
     transparent 100%
   );
   opacity: 0.75;
+}
+
+/* ---------------------------------------------------------------------------
+   VÂN NHIỄU
+   Một lớp nhiễu rất mảnh phủ lên nền. Đây là thứ làm gradient phẳng trông
+   có chất liệu thay vì trông như một mảng màu CSS. Gần như miễn phí: một
+   SVG feTurbulence lặp, không chạy script, không chạy animation.
+   Nằm dưới mọi nội dung theo đúng thang lớp.
+--------------------------------------------------------------------------- */
+.grain {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.4;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
+}
+
+[data-appearance='light'] .grain {
+  opacity: 0.22;
+  mix-blend-mode: multiply;
+}
+
+/* ---------------------------------------------------------------------------
+   BĂNG TAN
+   Mượn cơ chế trung tâm của igloo.inc: một vật thể bị bọc kín, lộ dần khi
+   cuộn. Ở đây lớp bọc là kính mờ phủ trên khung quà, và bán kính trong suốt
+   lớn dần theo --thaw (0 → 1).
+
+   Làm bằng backdrop-filter + mask nên không tốn thêm một đa giác nào: GPU
+   xử lý, không có vòng lặp JavaScript mỗi khung hình.
+--------------------------------------------------------------------------- */
+.frost {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  backdrop-filter: blur(calc((1 - var(--thaw, 0)) * 16px)) saturate(1.15);
+  background: linear-gradient(
+    152deg,
+    rgba(255, 255, 255, calc((1 - var(--thaw, 0)) * 0.1)) 0%,
+    rgba(255, 255, 255, 0) 55%
+  );
+  -webkit-mask-image: radial-gradient(
+    circle at 50% 44%,
+    transparent calc(var(--thaw, 0) * 78%),
+    #000 calc(var(--thaw, 0) * 78% + 22%)
+  );
+  mask-image: radial-gradient(
+    circle at 50% 44%,
+    transparent calc(var(--thaw, 0) * 78%),
+    #000 calc(var(--thaw, 0) * 78% + 22%)
+  );
+}
+
+/* Vệt sáng chạy trên mặt kính khi còn đóng băng. */
+.frost::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: calc(1 - var(--thaw, 0));
+  background: linear-gradient(
+    118deg,
+    transparent 36%,
+    rgba(255, 255, 255, 0.16) 48%,
+    transparent 60%
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .frost {
+    display: none;
+  }
 }
 
 /* ---------------------------------------------------------------------------

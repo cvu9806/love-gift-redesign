@@ -48,6 +48,57 @@ function useDeferredRichBackdrop(): boolean {
 }
 
 /**
+ * Một giá trị cuộn ảo duy nhất, trôi mượt về đích, điều khiển mọi chuyển
+ * động của hero. Đây là kiến trúc các trang cuộn-WebGL dùng: thay vì mỗi
+ * khối tự nghe sự kiện scroll, tất cả đọc chung một số 0 → 1.
+ *
+ * Cập nhật bằng CSS variable chứ không qua React state, nên không có lần
+ * render lại nào mỗi khung hình.
+ */
+function useThaw(ref: React.RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    const node = ref.current;
+    if (!node) return;
+    if (
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      node.style.setProperty('--thaw', '1');
+      return;
+    }
+
+    let target = 0;
+    let current = 0;
+    let frame = 0;
+
+    const read = () => {
+      // Tan hết sau khi cuộn qua 70% chiều cao màn hình.
+      target = Math.min(1, Math.max(0, window.scrollY / (window.innerHeight * 0.7)));
+      if (!frame) frame = requestAnimationFrame(tick);
+    };
+
+    const tick = () => {
+      current += (target - current) * 0.12;
+      node.style.setProperty('--thaw', current.toFixed(3));
+      if (Math.abs(target - current) > 0.001) {
+        frame = requestAnimationFrame(tick);
+      } else {
+        frame = 0;
+      }
+    };
+
+    read();
+    window.addEventListener('scroll', read, { passive: true });
+    window.addEventListener('resize', read);
+    return () => {
+      window.removeEventListener('scroll', read);
+      window.removeEventListener('resize', read);
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, [ref]);
+}
+
+/**
  * Khung điện thoại ở hero. Đây là chỗ duy nhất trên trang được phép "to
  * tiếng": nó cho thấy chính thứ đang bán — một món quà đang niêm phong, chờ
  * được mở. Vẽ xong ngay lập tức bằng gradient, 3D chồng lên sau.
@@ -56,9 +107,11 @@ const GiftFrame: React.FC<{ themeId: ThemeId; hint: string }> = ({ themeId, hint
   const { locale } = useI18n();
   const theme = THEME_LIST.find((item) => item.id === themeId) ?? THEME_LIST[0];
   const richBackdrop = useDeferredRichBackdrop();
+  const frameRef = React.useRef<HTMLDivElement>(null);
+  useThaw(frameRef);
 
   return (
-    <div className="relative mx-auto w-full max-w-[19rem]">
+    <div ref={frameRef} className="relative mx-auto w-full max-w-[19rem]">
       <div
         className="relative overflow-hidden rounded-[2rem] border border-line-strong"
         style={{ aspectRatio: '9 / 16' }}
@@ -84,6 +137,9 @@ const GiftFrame: React.FC<{ themeId: ThemeId; hint: string }> = ({ themeId, hint
           </Suspense>
         )}
 
+        {/* Lớp băng: trong dần khi cuộn. Phủ lên nền nhưng dưới chữ. */}
+        <div className="frost layer-grain" aria-hidden="true" />
+
         <div className="relative flex h-full flex-col items-center justify-center gap-5 px-7 text-center">
           <div
             className="animate-seal-press flex h-20 w-20 items-center justify-center rounded-full bg-seal"
@@ -95,7 +151,12 @@ const GiftFrame: React.FC<{ themeId: ThemeId; hint: string }> = ({ themeId, hint
             <span className="font-display text-2xl text-seal-ink">LG</span>
           </div>
 
-          <p className="font-script text-[0.9375rem] text-ink-muted">{hint}</p>
+          <p
+            className="font-script text-[0.9375rem] text-ink-muted transition-opacity duration-300"
+            style={{ opacity: 'calc(1 - var(--thaw, 0))' }}
+          >
+            {hint}
+          </p>
         </div>
       </div>
 
@@ -121,6 +182,7 @@ export const LandingPage: React.FC = () => {
 
   return (
     <div className="lacquer">
+      <div className="grain layer-grain" aria-hidden="true" />
       {/* ================= HERO ================= */}
       <section className="mx-auto max-w-6xl px-4 pt-14 pb-20 sm:px-6 sm:pt-20 sm:pb-28">
         <div className="grid items-center gap-14 lg:grid-cols-[1.05fr_0.95fr] lg:gap-20">
