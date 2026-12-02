@@ -1,0 +1,231 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-display: 'Cormorant Garamond', 'Playfair Display', Georgia, serif;
+    --font-script: 'Dancing Script', cursive;
+    --font-sans: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-sans);
+    background-color: #09080d;
+    color: #f7f2ea;
+    transition: background-color 0.45s ease, color 0.45s ease;
+  }
+
+  html[data-appearance='light'] {
+    background-color: #fff5f8;
+    color: #3a1f2b;
+  }
+
+  body {
+    margin: 0;
+    overflow-x: hidden;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-script {
+  font-family: var(--font-script);
+}
+
+/* Foil Shimmer Luxury Text — Dark Mode */
+.text-foil {
+  background: linear-gradient(
+    110deg,
+    #f6d3a0 0%,
+    #fff7e6 28%,
+    #e5a67c 52%,
+    #fff5df 76%,
+    #d49b6a 100%
+  );
+  background-size: 220% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: foilShimmer 6s linear infinite;
+}
+
+/* Foil Shimmer Luxury Text — Blush Rose Light Mode */
+html[data-appearance='light'] .text-foil {
+  background: linear-gradient(
+    110deg,
+    #9d224f 0%,
+    #d94b7a 32%,
+    #b45309 55%,
+    #be2b60 80%,
+    #881b44 100%
+  );
+  background-size: 220% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+@keyframes foilShimmer {
+  0% {
+    background-position: 0% center;
+  }
+  100% {
+    background-position: 220% center;
+  }
+}
+
+/* Specular Glass Card — Dark Mode */
+.glass-luxury {
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.08) 0%,
+    rgba(255, 255, 255, 0.03) 100%
+  );
+  backdrop-filter: blur(18px);
+  -webkit-background-clip: padding-box;
+  border: 1px solid rgba(255, 240, 220, 0.14);
+  box-shadow:
+    0 20px 50px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 245, 230, 0.16);
+}
+
+/* Specular Glass Card — Blush Rose Light Mode */
+html[data-appearance='light'] .glass-luxury {
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.84) 0%,
+    rgba(255, 241, 246, 0.72) 100%
+  );
+  border: 1px solid rgba(225, 118, 154, 0.26);
+  box-shadow:
+    0 18px 45px rgba(186, 82, 120, 0.11),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92);
+}
+
+.hairline-gold {
+  border: 1px solid rgba(246, 211, 160, 0.25);
+}
+
+html[data-appearance='light'] .hairline-gold {
+  border: 1px solid rgba(219, 112, 147, 0.35);
+}
+
+/* Semantic Light-Mode Surface & Text Harmony (Blush Rose Palette) */
+html[data-appearance='light'] body {
+  background-color: #fff5f8;
+  color: #3a1f2b;
+}
+
+html[data-appearance='light'] .text-stone-100,
+html[data-appearance='light'] .text-amber-50 {
+  color: #3b1d2a;
+}
+
+html[data-appearance='light'] .text-stone-200,
+html[data-appearance='light'] .text-amber-100,
+html[data-appearance='light'] .text-amber-100\/85,
+html[data-appearance='light'] .text-amber-100\/80 {
+  color: #562c3d;
+}
+
+html[data-appearance='light'] .text-stone-300,
+html[data-appearance='light'] .text-stone-300\/90 {
+  color: #6b4353;
+}
+
+html[data-appearance='light'] .text-stone-400 {
+  color: #8b6070;
+}
+
+html[data-appearance='light'] .text-amber-200,
+html[data-appearance='light'] .text-amber-200\/90,
+html[data-appearance='light'] .text-amber-200\/80,
+html[data-appearance='light'] .text-amber-200\/75 {
+  color: #b02a5b;
+}
+
+html[data-appearance='light'] .text-emerald-200,
+html[data-appearance='light'] .text-emerald-300,
+html[data-appearance='light'] .text-emerald-300\/80,
+html[data-appearance='light'] .text-emerald-300\/85 {
+  color: #0f766e;
+}
+
+html[data-appearance='light'] .text-rose-200,
+html[data-appearance='light'] .text-rose-300,
+html[data-appearance='light'] .text-rose-300\/90 {
+  color: #be185d;
+}
+
+html[data-appearance='light'] .bg-black\/30,
+html[data-appearance='light'] .bg-black\/35,
+html[data-appearance='light'] .bg-black\/40,
+html[data-appearance='light'] .bg-black\/25 {
+  background-color: rgba(255, 255, 255, 0.78);
+}
+
+html[data-appearance='light'] .bg-white\/5,
+html[data-appearance='light'] .bg-white\/8,
+html[data-appearance='light'] .bg-white\/10 {
+  background-color: rgba(244, 114, 182, 0.08);
+}
+
+html[data-appearance='light'] .bg-white\/15 {
+  background-color: rgba(244, 114, 182, 0.14);
+}
+
+html[data-appearance='light'] .border-white\/10,
+html[data-appearance='light'] .border-white\/12,
+html[data-appearance='light'] .border-white\/15,
+html[data-appearance='light'] .border-white\/20 {
+  border-color: rgba(219, 112, 147, 0.24);
+}
+
+html[data-appearance='light'] .bg-stone-900,
+html[data-appearance='light'] .bg-stone-950\/85,
+html[data-appearance='light'] .bg-stone-950\/90 {
+  background-color: rgba(255, 245, 248, 0.94);
+  color: #3a1f2b;
+}
+
+/* Ken Burns Cinematic Motion */
+@keyframes kenBurnsSlow {
+  0% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  100% {
+    transform: scale(1.11) translate3d(-1.5%, -1.5%, 0);
+  }
+}
+
+.animate-ken-burns {
+  animation: kenBurnsSlow 14s ease-in-out infinite alternate;
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.03);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(246, 211, 160, 0.28);
+  border-radius: 9999px;
+}
+
+html[data-appearance='light'] ::-webkit-scrollbar-thumb {
+  background: rgba(219, 112, 147, 0.35);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .text-foil,
+  .animate-ken-burns {
+    animation: none;
+  }
+}
