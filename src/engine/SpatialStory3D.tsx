@@ -364,7 +364,7 @@ export const SpatialStory3D: React.FC<SpatialStory3DProps> = ({
           <img
             src={activeScene.mediaUrl}
             alt={activeScene.chapterTitle}
-            className="max-h-[60vh] rounded-2xl object-cover shadow-2xl"
+            className="max-h-[70dvh] rounded-2xl object-cover shadow-2xl"
           />
         )}
       </div>

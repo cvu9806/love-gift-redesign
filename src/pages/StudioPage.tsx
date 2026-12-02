@@ -251,7 +251,7 @@ export const StudioPage: React.FC = () => {
   ];
 
   return (
-    <div className="relative min-h-screen pb-24">
+    <div className="relative min-h-[100dvh] pb-24">
       <WebGLBackdrop themeId={themeId} />
 
       <div className="mx-auto max-w-5xl px-4 sm:px-6 pt-10">

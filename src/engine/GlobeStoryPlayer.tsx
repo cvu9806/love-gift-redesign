@@ -35,7 +35,7 @@ export const GlobeStoryPlayer: React.FC<GlobeStoryPlayerProps> = ({ gift, onReac
       : 0;
 
   return (
-    <div className="relative min-h-[calc(100vh-4rem)] w-full overflow-hidden">
+    <div className="relative min-h-[calc(100dvh-4rem)] w-full overflow-hidden">
       <div className="mx-auto grid max-w-6xl grid-cols-1 lg:grid-cols-12 gap-6 px-4 sm:px-6 py-6 items-center">
         {/* 3D Interactive Love Globe */}
         <div className="lg:col-span-7 relative h-[52vh] sm:h-[68vh] rounded-[30px] glass-luxury overflow-hidden">

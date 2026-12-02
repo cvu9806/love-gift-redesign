@@ -295,14 +295,25 @@
   position: fixed;
   inset: 0;
   pointer-events: none;
-  opacity: 0.4;
-  mix-blend-mode: overlay;
+  opacity: 0.18;
+
+  /* mix-blend-mode trên một lớp fixed bắt trình duyệt hợp thành lại cả
+     trang mỗi khung hình cuộn. Trên điện thoại cái giá đó không đáng, nên
+     chỉ bật từ màn hình lớn trở lên. */
+  @media (min-width: 1024px) {
+    opacity: 0.4;
+    mix-blend-mode: overlay;
+  }
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
 }
 
 [data-appearance='light'] .grain {
-  opacity: 0.22;
-  mix-blend-mode: multiply;
+  opacity: 0.1;
+
+  @media (min-width: 1024px) {
+    opacity: 0.22;
+    mix-blend-mode: multiply;
+  }
 }
 
 /* ---------------------------------------------------------------------------
@@ -318,12 +329,20 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-  backdrop-filter: blur(calc((1 - var(--thaw, 0)) * 16px)) saturate(1.15);
-  background: linear-gradient(
-    152deg,
-    rgba(255, 255, 255, calc((1 - var(--thaw, 0)) * 0.1)) 0%,
-    rgba(255, 255, 255, 0) 55%
-  );
+  /* Trên di động chỉ phủ màu rồi mờ dần: backdrop-filter đổi giá trị mỗi
+     khung hình là một trong những thứ đắt nhất với GPU điện thoại. Hiệu
+     ứng lộ dần vẫn còn, chỉ khác chất liệu. */
+  background:
+    linear-gradient(
+      152deg,
+      rgba(255, 255, 255, calc((1 - var(--thaw, 0)) * 0.1)) 0%,
+      rgba(255, 255, 255, 0) 55%
+    ),
+    color-mix(in oklab, var(--lg-canvas) calc((1 - var(--thaw, 0)) * 55%), transparent);
+
+  @media (min-width: 1024px) {
+    backdrop-filter: blur(calc((1 - var(--thaw, 0)) * 16px)) saturate(1.15);
+  }
   -webkit-mask-image: radial-gradient(
     circle at 50% 44%,
     transparent calc(var(--thaw, 0) * 78%),

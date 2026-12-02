@@ -103,7 +103,12 @@ function useThaw(ref: React.RefObject<HTMLElement | null>) {
  * tiếng": nó cho thấy chính thứ đang bán — một món quà đang niêm phong, chờ
  * được mở. Vẽ xong ngay lập tức bằng gradient, 3D chồng lên sau.
  */
-const GiftFrame: React.FC<{ themeId: ThemeId; hint: string }> = ({ themeId, hint }) => {
+const GiftFrame: React.FC<{
+  themeId: ThemeId;
+  hint: string;
+  onCycle: () => void;
+  cycleLabel: string;
+}> = ({ themeId, hint, onCycle, cycleLabel }) => {
   const { locale } = useI18n();
   const theme = THEME_LIST.find((item) => item.id === themeId) ?? THEME_LIST[0];
   const richBackdrop = useDeferredRichBackdrop();
@@ -111,10 +116,20 @@ const GiftFrame: React.FC<{ themeId: ThemeId; hint: string }> = ({ themeId, hint
   useThaw(frameRef);
 
   return (
-    <div ref={frameRef} className="relative mx-auto w-full max-w-[19rem]">
-      <div
-        className="relative overflow-hidden rounded-[2rem] border border-line-strong"
-        style={{ aspectRatio: '9 / 16' }}
+    /*
+      Trên điện thoại đây KHÔNG còn là khung điện thoại. Vẽ một chiếc điện
+      thoại bên trong một chiếc điện thoại là thừa: cả màn hình đã là thiết
+      bị rồi. Ở đây nó là một ô tràn chiều ngang, tỉ lệ thấp hơn; chỉ từ
+      màn hình lớn mới lấy lại dáng dọc 9:16.
+
+      Và nó chạm được: trên cảm ứng không có hover, nên chạm để đổi dịp.
+    */
+    <div ref={frameRef} className="relative mx-auto w-full lg:max-w-[19rem]">
+      <button
+        type="button"
+        onClick={onCycle}
+        aria-label={cycleLabel}
+        className="relative block w-full cursor-pointer overflow-hidden rounded-[1.25rem] border border-line-strong aspect-[4/5] lg:aspect-[9/16] lg:rounded-[2rem]"
       >
         <div
           className="absolute inset-0"
@@ -158,7 +173,7 @@ const GiftFrame: React.FC<{ themeId: ThemeId; hint: string }> = ({ themeId, hint
             {hint}
           </p>
         </div>
-      </div>
+      </button>
 
       {/* Nhãn dịp — gắn vào khung, không phải một thẻ rời. */}
       <div className="panel absolute -bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-2 px-3.5 py-2">
@@ -178,10 +193,16 @@ export const LandingPage: React.FC = () => {
   const [activeTheme, setActiveTheme] = useState<ThemeId>('love');
   const [showAllOccasions, setShowAllOccasions] = useState(false);
 
+  const cycleTheme = () => {
+    const index = THEME_LIST.findIndex((item) => item.id === activeTheme);
+    setActiveTheme(THEME_LIST[(index + 1) % THEME_LIST.length].id);
+  };
+
   const occasions = showAllOccasions ? THEME_LIST : THEME_LIST.slice(0, 6);
 
   return (
-    <div className="lacquer">
+    /* pb-28 chừa chỗ cho thanh hành động dính đáy trên di động. */
+    <div className="lacquer pb-28 lg:pb-0">
       <div className="grain layer-grain" aria-hidden="true" />
       {/* ================= HERO ================= */}
       <section className="mx-auto max-w-6xl px-4 pt-14 pb-20 sm:px-6 sm:pt-20 sm:pb-28">
@@ -207,7 +228,12 @@ export const LandingPage: React.FC = () => {
             <p className="mt-5 text-sm text-ink-subtle">{t('heroNote')}</p>
           </div>
 
-          <GiftFrame themeId={activeTheme} hint={t('heroFrameHint')} />
+          <GiftFrame
+            themeId={activeTheme}
+            hint={t('heroFrameHint')}
+            onCycle={cycleTheme}
+            cycleLabel={t('heroCycleLabel')}
+          />
         </div>
       </section>
 
@@ -224,10 +250,7 @@ export const LandingPage: React.FC = () => {
           <ul className="mt-12 border-t border-line">
             {occasions.map((theme) => (
               <li key={theme.id} className="border-b border-line">
-                <div
-                  onMouseEnter={() => setActiveTheme(theme.id)}
-                  className="flex flex-col gap-4 py-6 sm:flex-row sm:items-center sm:gap-8"
-                >
+                <div className="flex flex-col gap-4 py-6 sm:flex-row sm:items-center sm:gap-8">
                   <span
                     className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-lg"
                     style={{
@@ -244,17 +267,19 @@ export const LandingPage: React.FC = () => {
                     <p className="mt-1.5 text-sm text-ink-muted">{theme.subtitle[locale]}</p>
                   </div>
 
-                  <div className="flex shrink-0 items-center gap-5">
+                  {/* Vùng chạm tối thiểu 44px, hai nút tách rời đủ xa để
+                      ngón tay cái không bấm nhầm. */}
+                  <div className="flex shrink-0 items-center gap-3">
                     <Link
                       to={`/g/demo-${theme.id}`}
-                      className="inline-flex items-center gap-1.5 text-sm font-medium text-gold hover:text-ink"
+                      className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line-strong px-4 text-sm font-medium text-gold"
                     >
                       {t('showcaseTryDemo')}
                       <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
                     </Link>
                     <Link
                       to={`/studio?theme=${theme.id}`}
-                      className="text-sm text-ink-muted hover:text-ink"
+                      className="inline-flex min-h-11 items-center px-2 text-sm text-ink-muted"
                     >
                       {t('showcaseCreateWithTheme')}
                     </Link>
@@ -366,6 +391,19 @@ export const LandingPage: React.FC = () => {
           </div>
         </div>
       </section>
+
+      {/*
+        Thanh hành động dính đáy, chỉ trên di động. Nút chính phải nằm trong
+        tầm ngón cái; ở hero nó trôi mất ngay sau màn hình đầu tiên.
+      */}
+      <div className="layer-chrome fixed inset-x-0 bottom-0 border-t border-line bg-canvas px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden">
+        <Link
+          to={`/studio?theme=${activeTheme}`}
+          className="btn-seal w-full justify-center"
+        >
+          {t('heroCtaPrimary')}
+        </Link>
+      </div>
     </div>
   );
 };

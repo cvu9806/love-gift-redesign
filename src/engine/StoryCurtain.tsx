@@ -139,7 +139,7 @@ export const StoryCurtain: React.FC<StoryCurtainProps> = ({
       initial={{ opacity: 0 }}
       animate={{ opacity: 1, scale: bursting ? 1.08 : 1 }}
       transition={{ duration: 0.6 }}
-      className="relative flex min-h-[calc(100vh-4rem)] flex-col items-center justify-center px-6 py-12 text-center"
+      className="relative flex min-h-[calc(100dvh-4rem)] flex-col items-center justify-center px-6 py-12 text-center"
     >
       <motion.div
         initial={{ y: 24, opacity: 0 }}

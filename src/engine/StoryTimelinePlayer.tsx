@@ -109,7 +109,7 @@ export const StoryTimelinePlayer: React.FC<StoryTimelinePlayerProps> = ({
     scenes.length <= 1 ? progress : ((activeIndex + progress / 100) / scenes.length) * 100;
 
   return (
-    <div className="relative h-[calc(100vh-4rem)] w-full overflow-hidden">
+    <div className="relative h-[calc(100dvh-4rem)] w-full overflow-hidden">
       {/* FULL-SCREEN 3D SPATIAL CORRIDOR */}
       <div className="absolute inset-0">
         <SpatialStory3D

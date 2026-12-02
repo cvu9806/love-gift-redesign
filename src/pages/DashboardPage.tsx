@@ -32,7 +32,7 @@ export const DashboardPage: React.FC = () => {
   }, []);
 
   return (
-    <div className="relative min-h-screen pb-24">
+    <div className="relative min-h-[100dvh] pb-24">
       <WebGLBackdrop themeId="love" />
 
       <div className="mx-auto max-w-6xl px-4 sm:px-6 pt-12 space-y-10">

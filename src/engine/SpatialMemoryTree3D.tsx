@@ -480,7 +480,7 @@ export const SpatialMemoryTree3D: React.FC<SpatialMemoryTree3DProps> = ({
           <img
             src={first.mediaUrl}
             alt={first.chapterTitle}
-            className="max-h-[60vh] rounded-2xl object-cover shadow-2xl"
+            className="max-h-[70dvh] rounded-2xl object-cover shadow-2xl"
           />
         )}
       </div>

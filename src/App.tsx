@@ -38,7 +38,7 @@ const PartnerPortalPage = lazy(() =>
  * Khoảng trống giữ chỗ khi đang tải route. Không có spinner: một vòng xoay
  * xuất hiện rồi biến mất trong 200ms chỉ làm trang giật.
  */
-const RouteFallback: React.FC = () => <div className="min-h-[60vh]" aria-busy="true" />;
+const RouteFallback: React.FC = () => <div className="min-h-[60dvh]" aria-busy="true" />;
 
 export const App: React.FC = () => {
   const RouterComponent = isHashRoutingEnabled() ? HashRouter : BrowserRouter;
@@ -47,7 +47,7 @@ export const App: React.FC = () => {
     <AppearanceProvider>
       <I18nProvider>
         <RouterComponent>
-          <div className="flex min-h-screen flex-col">
+          <div className="flex min-h-[100dvh] flex-col">
             <Navbar />
             <main className="flex-1">
               <Suspense fallback={<RouteFallback />}>

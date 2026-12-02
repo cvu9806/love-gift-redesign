@@ -46,7 +46,7 @@ export const CinemaWhisperOverlay: React.FC<CinemaWhisperOverlayProps> = ({
   return (
     <div
       onClick={handleAdvance}
-      className="relative flex min-h-[calc(100vh-4rem)] flex-col items-center justify-center px-6 py-16 text-center cursor-pointer select-none"
+      className="relative flex min-h-[calc(100dvh-4rem)] flex-col items-center justify-center px-6 py-16 text-center cursor-pointer select-none"
     >
       <div className="max-w-2xl space-y-10">
         <div className="inline-flex items-center gap-2 rounded-full border border-amber-200/25 bg-amber-200/10 px-4 py-1 text-[11px] uppercase tracking-[0.25em] text-amber-200/85">

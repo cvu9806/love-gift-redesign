@@ -90,7 +90,7 @@ export const ContributePage: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="flex min-h-[60vh] items-center justify-center text-sm text-amber-200">
+      <div className="flex min-h-[60dvh] items-center justify-center text-sm text-amber-200">
         Loading...
       </div>
     );
@@ -110,7 +110,7 @@ export const ContributePage: React.FC = () => {
   const theme = THEMES[gift.themeId];
 
   return (
-    <div className="relative min-h-screen pb-24">
+    <div className="relative min-h-[100dvh] pb-24">
       <WebGLBackdrop themeId={gift.themeId} />
 
       <div className="mx-auto max-w-2xl px-4 sm:px-6 pt-12">

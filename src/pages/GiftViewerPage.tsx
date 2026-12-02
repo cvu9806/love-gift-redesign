@@ -84,7 +84,7 @@ export const GiftViewerPage: React.FC = () => {
   if (loading) {
     return (
       <div
-        className="flex min-h-[70vh] items-center justify-center text-sm text-ink-muted"
+        className="flex min-h-[70dvh] items-center justify-center text-sm text-ink-muted"
         role="status"
         aria-live="polite"
       >
@@ -123,7 +123,7 @@ export const GiftViewerPage: React.FC = () => {
 
   return (
     <Suspense fallback={null}>
-    <div className={`relative min-h-[calc(100vh-4rem)] ${stage === 'story' ? '' : 'pb-16'}`}>
+    <div className={`relative min-h-[calc(100dvh-4rem)] ${stage === 'story' ? '' : 'pb-16'}`}>
       {stage !== 'story' && (
         <WebGLBackdrop
           themeId={gift.themeId}
@@ -151,7 +151,7 @@ export const GiftViewerPage: React.FC = () => {
 
       {/* Floating Audio, Petal Shower & Replay Controls */}
       {stage !== 'curtain' && !expired && (
-        <div className="layer-float fixed bottom-5 right-5 flex items-center gap-2">
+        <div className="layer-float fixed right-4 bottom-[max(1.25rem,env(safe-area-inset-bottom))] flex items-center gap-2">
           {stage === 'story' && (
             <button
               type="button"

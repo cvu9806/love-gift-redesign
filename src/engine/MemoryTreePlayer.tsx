@@ -38,7 +38,7 @@ export const MemoryTreePlayer: React.FC<MemoryTreePlayerProps> = ({ gift, onReac
   }, []);
 
   return (
-    <div className="relative h-[calc(100vh-4rem)] w-full overflow-hidden">
+    <div className="relative h-[calc(100dvh-4rem)] w-full overflow-hidden">
       {/* FULL-SCREEN ACTIVE THEORY 3D MEMORY TREE */}
       <div className="absolute inset-0">
         <SpatialMemoryTree3D

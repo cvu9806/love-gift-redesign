@@ -94,7 +94,7 @@ export const LiveCoPresenceOverlay: React.FC<LiveCoPresenceOverlayProps> = ({ sl
       </div>
 
       {/* Subtle Floating Co-Presence Pill */}
-      <div className="layer-float fixed bottom-5 left-5 flex items-center gap-2">
+      <div className="layer-float fixed left-4 bottom-[max(1.25rem,env(safe-area-inset-bottom))] flex items-center gap-2">
         <div className="flex items-center gap-2 rounded-full border border-white/15 bg-black/60 px-3.5 py-2 text-[11px] text-amber-100 backdrop-blur-md">
           <Radio
             className={`h-3.5 w-3.5 ${
