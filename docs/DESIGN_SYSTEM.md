@@ -125,6 +125,36 @@ trong trình xem quà và làm điểm nhận biết nhỏ ở danh sách dịp.
 
 ---
 
+## 3b. Thang lớp
+
+Một thang duy nhất cho toàn ứng dụng. Mọi thứ chồng lớp dùng một trong các
+class dưới, **không viết `z-10`, `z-50` rời rạc**.
+
+| Class | Giá trị | Dùng cho |
+| --- | --- | --- |
+| `.layer-backdrop` | −2 | Nền 3D chạy suốt trang |
+| `.layer-effect` | −1 | Pháo giấy, hạt bay quanh nội dung |
+| `.layer-effect-fore` | 5 | Hiệu ứng trong màn kể chuyện: trên ảnh, dưới chữ |
+| `.layer-content` | 10 | Chữ và màn thao tác |
+| `.layer-ui` | 20 | Điều khiển nằm trong màn thao tác |
+| `.layer-chrome` | 30 | Thanh trên, dải thông báo dính |
+| `.layer-float` | 40 | Cụm nút nổi |
+| `.layer-modal` | 50 | Hộp thoại, xem ảnh phóng to |
+
+**Quy tắc: hiệu ứng luôn chìm dưới nội dung.** Hai lớp hiệu ứng nền mang giá
+trị âm, nên chữ và màn thao tác vẫn nằm trên ngay cả khi quên khai báo lớp —
+đây chính là lỗi của bản trước: `CelebrationCanvas` ở `z-10`, `ShakeBloomCanvas`
+ở `z-15`, còn màn `curtain` và `story` không khai báo gì, nên pháo giấy và mưa
+cánh hoa phủ lên nội dung.
+
+Hiệu ứng cần nằm *trên ảnh* thì phải render **bên trong** màn thao tác với
+`.layer-effect-fore`, không phải làm canvas `fixed` phủ toàn trang — canvas
+phủ toàn trang thì không có cách nào vừa trên ảnh vừa dưới chữ.
+
+Mọi canvas hiệu ứng đều phải có `pointer-events-none`.
+
+---
+
 ## 4. Việc còn lại — xoá lớp đệm
 
 `src/styles/legacy-light.css` là lớp tạm ánh xạ tên utility cũ

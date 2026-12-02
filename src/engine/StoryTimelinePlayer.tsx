@@ -130,7 +130,7 @@ export const StoryTimelinePlayer: React.FC<StoryTimelinePlayerProps> = ({
       )}
 
       {/* TOP FLOATING TIMELINE HUD */}
-      <div className="pointer-events-none absolute inset-x-0 top-4 z-20 mx-auto max-w-5xl px-4">
+      <div className="pointer-events-none layer-ui absolute inset-x-0 top-4 mx-auto max-w-5xl px-4">
         <div className="pointer-events-auto glass-luxury rounded-2xl px-4 py-3">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs mb-2">
             <span className="inline-flex items-center gap-2 font-medium tracking-[0.18em] uppercase text-amber-200">
@@ -197,7 +197,7 @@ export const StoryTimelinePlayer: React.FC<StoryTimelinePlayerProps> = ({
       {/* BOTTOM FLOATING CINEMATIC CAPTION & CONTROLS HUD */}
       <div
         ref={hudRef}
-        className="pointer-events-none absolute inset-x-0 bottom-5 z-20 mx-auto max-w-3xl px-4"
+        className="pointer-events-none layer-ui absolute inset-x-0 bottom-5 mx-auto max-w-3xl px-4"
       >
         <div
           key={current.id}
@@ -278,7 +278,7 @@ export const StoryTimelinePlayer: React.FC<StoryTimelinePlayerProps> = ({
       {/* Sound-Enabled Video Modal when user clicks "Watch with Sound" on a 3D video monolith */}
       {videoOverlayOpen && current.mediaType === 'video' && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-md"
+          className="layer-modal fixed inset-0 flex items-center justify-center bg-black/85 p-4 backdrop-blur-md"
           onClick={() => {
             setVideoOverlayOpen(false);
             audioManager.setDucked(false);

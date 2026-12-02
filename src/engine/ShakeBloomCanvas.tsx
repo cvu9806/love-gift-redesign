@@ -170,7 +170,7 @@ export const ShakeBloomCanvas: React.FC<ShakeBloomCanvasProps> = ({ effect, burs
   return (
     <canvas
       ref={canvasRef}
-      className="pointer-events-none fixed inset-0 z-15 h-full w-full"
+      className="pointer-events-none layer-effect-fore absolute inset-0 h-full w-full"
       aria-hidden="true"
     />
   );

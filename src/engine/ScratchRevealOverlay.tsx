@@ -124,7 +124,7 @@ export const ScratchRevealOverlay: React.FC<ScratchRevealOverlayProps> = ({
       initial={{ opacity: 0, scale: 0.94 }}
       animate={{ opacity: 1, scale: 1 }}
       exit={{ opacity: 0, scale: 1.05 }}
-      className="fixed inset-0 z-40 flex items-center justify-center bg-black/65 p-4 backdrop-blur-md"
+      className="layer-modal fixed inset-0 flex items-center justify-center bg-black/65 p-4 backdrop-blur-md"
     >
       <div className="glass-luxury relative w-full max-w-2xl rounded-[30px] p-5 sm:p-7 text-center space-y-4">
         <div className="flex items-center justify-between text-xs">

@@ -133,17 +133,11 @@ export const GiftViewerPage: React.FC = () => {
         />
       )}
       <CelebrationCanvas themeId={gift.themeId} active={stage === 'finale' && !expired} />
-      {stage === 'story' && !expired && (
-        <ShakeBloomCanvas
-          effect={gift.ambientEffect ?? 'petals'}
-          burstNonce={petalBurstNonce}
-        />
-      )}
       {!expired && <LiveCoPresenceOverlay slug={gift.slug} locale={gift.locale} />}
 
       {/* Preview Watermark Top Bar */}
       {!gift.isPaid && (
-        <div className="sticky top-16 z-30 flex flex-wrap items-center justify-center gap-3 border-b border-line bg-surface/95 px-4 py-2.5 text-center text-sm text-ink-muted backdrop-blur-md">
+        <div className="layer-chrome sticky top-16 flex flex-wrap items-center justify-center gap-3 border-b border-line bg-surface/95 px-4 py-2.5 text-center text-sm text-ink-muted backdrop-blur-md">
           <span>{dict.viewerPreviewBanner}</span>
           <button
             type="button"
@@ -157,7 +151,7 @@ export const GiftViewerPage: React.FC = () => {
 
       {/* Floating Audio, Petal Shower & Replay Controls */}
       {stage !== 'curtain' && !expired && (
-        <div className="fixed bottom-5 right-5 z-30 flex items-center gap-2">
+        <div className="layer-float fixed bottom-5 right-5 flex items-center gap-2">
           {stage === 'story' && (
             <button
               type="button"
@@ -218,6 +212,7 @@ export const GiftViewerPage: React.FC = () => {
           {stage === 'curtain' && (
             <motion.div
               key="curtain"
+              className="relative layer-content"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0, scale: 1.06, filter: 'blur(12px)' }}
@@ -234,11 +229,21 @@ export const GiftViewerPage: React.FC = () => {
           {stage === 'story' && (
             <motion.div
               key="story"
+              className="relative layer-content"
               initial={{ opacity: 0, y: 24, filter: 'blur(8px)' }}
               animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
               exit={{ opacity: 0, y: -24, filter: 'blur(10px)' }}
               transition={{ duration: 0.65 }}
             >
+              {/* Mưa cánh hoa nằm TRONG màn kể chuyện: trên ảnh, dưới chữ
+                  và dưới cụm điều khiển. Trước đây nó là canvas fixed phủ
+                  toàn trang nên che cả nội dung. */}
+              {!expired && (
+                <ShakeBloomCanvas
+                  effect={gift.ambientEffect ?? 'petals'}
+                  burstNonce={petalBurstNonce}
+                />
+              )}
               {gift.themeId === 'timeline' ? (
                 <MemoryTreePlayer
                   gift={gift}
@@ -277,7 +282,7 @@ export const GiftViewerPage: React.FC = () => {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.7 }}
-              className="relative z-20"
+              className="relative layer-content"
             >
               <CinemaWhisperOverlay
                 lines={gift.whisperLines ?? []}
@@ -293,7 +298,7 @@ export const GiftViewerPage: React.FC = () => {
               animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.75 }}
-              className="relative z-20"
+              className="relative layer-content"
             >
               <WaxSealLetter
                 gift={gift}

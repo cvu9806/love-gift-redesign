@@ -54,7 +54,7 @@ export const MemoryTreePlayer: React.FC<MemoryTreePlayerProps> = ({ gift, onReac
 
       {/* GIANT EDITORIAL DATE WATERMARK (behind HUD, pure Active Theory atmosphere) */}
       {current?.dateLabel && (
-        <div className="pointer-events-none fixed inset-x-0 top-24 z-10 flex justify-center">
+        <div className="pointer-events-none layer-ui fixed inset-x-0 top-24 flex justify-center">
           <AnimatePresence mode="wait">
             <motion.span
               key={current.dateLabel}
@@ -71,7 +71,7 @@ export const MemoryTreePlayer: React.FC<MemoryTreePlayerProps> = ({ gift, onReac
       )}
 
       {/* TOP MINIMAL PAST -> PRESENT BAR */}
-      <div className="pointer-events-none absolute inset-x-0 top-4 z-20 mx-auto max-w-4xl px-4">
+      <div className="pointer-events-none layer-ui absolute inset-x-0 top-4 mx-auto max-w-4xl px-4">
         <div className="pointer-events-auto glass-luxury flex flex-wrap items-center justify-between gap-3 rounded-full px-5 py-2.5 text-xs">
           <span className="inline-flex items-center gap-2 font-medium tracking-[0.16em] uppercase text-amber-200">
             <Clock className="h-3.5 w-3.5" />
@@ -129,7 +129,7 @@ export const MemoryTreePlayer: React.FC<MemoryTreePlayerProps> = ({ gift, onReac
       </div>
 
       {/* BOTTOM FLOATING SUBTITLE (Only shows note when present — clean & zero clutter!) */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-6 z-20 mx-auto max-w-2xl px-4 text-center">
+      <div className="pointer-events-none layer-ui absolute inset-x-0 bottom-6 mx-auto max-w-2xl px-4 text-center">
         <AnimatePresence mode="wait">
           {current && (
             <motion.div
@@ -198,7 +198,7 @@ export const MemoryTreePlayer: React.FC<MemoryTreePlayerProps> = ({ gift, onReac
       {/* Sound-Enabled Video Overlay */}
       {activeVideoScene && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-md"
+          className="layer-modal fixed inset-0 flex items-center justify-center bg-black/85 p-4 backdrop-blur-md"
           onClick={() => {
             setVideoOverlayIdx(null);
             audioManager.setDucked(false);

@@ -97,6 +97,50 @@
 }
 
 /* ---------------------------------------------------------------------------
+   THANG LỚP
+   Một thang duy nhất cho toàn ứng dụng. Mọi thứ chồng lớp phải dùng một
+   trong các class dưới đây, không viết z-index rời.
+
+   Quy tắc: HIỆU ỨNG LUÔN CHÌM DƯỚI NỘI DUNG. Hai lớp hiệu ứng mang giá trị
+   âm nên chữ và màn thao tác luôn nằm trên, kể cả khi quên khai báo lớp.
+--------------------------------------------------------------------------- */
+:root {
+  --z-backdrop: -2; /* nền 3D chạy suốt trang */
+  --z-effect: -1; /* hiệu ứng nền: pháo giấy, hạt bay quanh nội dung */
+  --z-effect-fore: 5; /* hiệu ứng trong màn kể chuyện: trên ảnh, dưới chữ */
+  --z-content: 10; /* chữ và màn thao tác */
+  --z-ui: 20; /* điều khiển nằm trong màn thao tác */
+  --z-chrome: 30; /* thanh trên, dải thông báo dính */
+  --z-float: 40; /* cụm nút nổi */
+  --z-modal: 50; /* hộp thoại, xem ảnh phóng to */
+}
+
+.layer-backdrop {
+  z-index: var(--z-backdrop);
+}
+.layer-effect {
+  z-index: var(--z-effect);
+}
+.layer-effect-fore {
+  z-index: var(--z-effect-fore);
+}
+.layer-content {
+  z-index: var(--z-content);
+}
+.layer-ui {
+  z-index: var(--z-ui);
+}
+.layer-chrome {
+  z-index: var(--z-chrome);
+}
+.layer-float {
+  z-index: var(--z-float);
+}
+.layer-modal {
+  z-index: var(--z-modal);
+}
+
+/* ---------------------------------------------------------------------------
    NỀN TẢNG
 --------------------------------------------------------------------------- */
 @layer base {

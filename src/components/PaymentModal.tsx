@@ -86,7 +86,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md overflow-y-auto">
+    <div className="layer-modal fixed inset-0 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md overflow-y-auto">
       <div className="glass-luxury relative my-8 w-full max-w-2xl rounded-[28px] p-6 sm:p-8 text-stone-100">
         <button
           type="button"

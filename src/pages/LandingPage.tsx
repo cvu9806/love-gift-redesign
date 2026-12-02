@@ -74,7 +74,11 @@ const GiftFrame: React.FC<{ themeId: ThemeId; hint: string }> = ({ themeId, hint
 
         {richBackdrop && (
           <Suspense fallback={null}>
-            <div className="absolute inset-0 opacity-70">
+            {/* WebGLBackdrop tự render `fixed inset-0`, tức là phủ cả màn
+                hình. Ở đây nó phải nằm gọn trong khung điện thoại, trên lớp
+                gradient và dưới nội dung, nên ép lại thành absolute và trả
+                z-index về thứ tự DOM. */}
+            <div className="absolute inset-0 overflow-hidden opacity-70 [&>*]:!absolute [&>*]:!inset-0 [&>*]:!z-auto">
               <WebGLBackdrop themeId={theme.id} />
             </div>
           </Suspense>

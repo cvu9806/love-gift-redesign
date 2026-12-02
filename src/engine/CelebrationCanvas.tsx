@@ -141,7 +141,7 @@ export const CelebrationCanvas: React.FC<CelebrationCanvasProps> = ({ themeId, a
   return (
     <canvas
       ref={canvasRef}
-      className="pointer-events-none fixed inset-0 z-10 h-full w-full"
+      className="pointer-events-none layer-effect fixed inset-0 h-full w-full"
       aria-hidden="true"
     />
   );

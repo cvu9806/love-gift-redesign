@@ -334,7 +334,7 @@ export const WebGLBackdrop: React.FC<WebGLBackdropProps> = ({
 
   return (
     <div
-      className={`pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-gradient-to-b transition-colors duration-700 ${
+      className={`pointer-events-none layer-backdrop fixed inset-0 overflow-hidden bg-gradient-to-b transition-colors duration-700 ${
         isLight ? 'from-[#fff2f6] via-[#ffe6ef] to-[#fff9fb]' : theme.bgGradient
       } ${className}`}
       aria-hidden="true"
