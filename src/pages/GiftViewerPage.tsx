@@ -1,28 +1,57 @@
-import React, { useEffect, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Lock, RotateCcw, Sparkles, Volume2, VolumeX } from 'lucide-react';
+import { Lock, RotateCcw, Volume2, VolumeX } from 'lucide-react';
 import { GiftRecord } from '../types/gift';
 import { giftRepository, isGiftExpired } from '../services/giftRepository';
 import { TRANSLATIONS } from '../i18n/translations';
-import { WebGLBackdrop } from '../engine/WebGLBackdrop';
-import { CelebrationCanvas } from '../engine/CelebrationCanvas';
-import { ShakeBloomCanvas } from '../engine/ShakeBloomCanvas';
+import { useI18n } from '../i18n/I18nContext';
 import { StoryCurtain } from '../engine/StoryCurtain';
-import { StoryTimelinePlayer } from '../engine/StoryTimelinePlayer';
-import { MemoryTreePlayer } from '../engine/MemoryTreePlayer';
-import { GlobeStoryPlayer } from '../engine/GlobeStoryPlayer';
-import { StarMapPlayer } from '../engine/StarMapPlayer';
+import { ShakeBloomCanvas } from '../engine/ShakeBloomCanvas';
 import { LiveCoPresenceOverlay } from '../engine/LiveCoPresenceOverlay';
-import { CinemaWhisperOverlay } from '../engine/CinemaWhisperOverlay';
-import { WaxSealLetter } from '../engine/WaxSealLetter';
 import { PaymentModal } from '../components/PaymentModal';
 import { audioManager } from '../lib/audioManager';
+
+/*
+ * Trang này là trang quan trọng nhất của sản phẩm: nó được mở trên điện
+ * thoại, trong trình duyệt của Zalo, thường bằng mạng di động. Trước đây nó
+ * import tĩnh 11 component engine — kể cả bốn component kéo theo three.js —
+ * trong khi một món quà chỉ dùng đúng một trình phát.
+ *
+ * Giữ nạp ngay: StoryCurtain (màn hình đầu tiên, không được chậm).
+ * Nạp theo nhu cầu: mọi thứ còn lại. three.js tải trong lúc người nhận
+ * đang bấm giữ dấu sáp, nên không ai phải chờ.
+ */
+const WebGLBackdrop = lazy(() =>
+  import('../engine/WebGLBackdrop').then((m) => ({ default: m.WebGLBackdrop }))
+);
+const CelebrationCanvas = lazy(() =>
+  import('../engine/CelebrationCanvas').then((m) => ({ default: m.CelebrationCanvas }))
+);
+const StoryTimelinePlayer = lazy(() =>
+  import('../engine/StoryTimelinePlayer').then((m) => ({ default: m.StoryTimelinePlayer }))
+);
+const MemoryTreePlayer = lazy(() =>
+  import('../engine/MemoryTreePlayer').then((m) => ({ default: m.MemoryTreePlayer }))
+);
+const GlobeStoryPlayer = lazy(() =>
+  import('../engine/GlobeStoryPlayer').then((m) => ({ default: m.GlobeStoryPlayer }))
+);
+const StarMapPlayer = lazy(() =>
+  import('../engine/StarMapPlayer').then((m) => ({ default: m.StarMapPlayer }))
+);
+const CinemaWhisperOverlay = lazy(() =>
+  import('../engine/CinemaWhisperOverlay').then((m) => ({ default: m.CinemaWhisperOverlay }))
+);
+const WaxSealLetter = lazy(() =>
+  import('../engine/WaxSealLetter').then((m) => ({ default: m.WaxSealLetter }))
+);
 
 type ViewerStage = 'curtain' | 'story' | 'whisper' | 'finale';
 
 export const GiftViewerPage: React.FC = () => {
   const { slug = 'demo-love' } = useParams();
+  const { locale } = useI18n();
   const [gift, setGift] = useState<GiftRecord | null>(null);
   const [loading, setLoading] = useState(true);
   const [stage, setStage] = useState<ViewerStage>('curtain');
@@ -49,23 +78,28 @@ export const GiftViewerPage: React.FC = () => {
     };
   }, [slug]);
 
+  // Chưa biết locale của món quà, nên dùng ngôn ngữ giao diện của người xem.
+  const shellDict = TRANSLATIONS[locale] ?? TRANSLATIONS.vi;
+
   if (loading) {
     return (
-      <div className="flex min-h-[70vh] items-center justify-center text-sm text-amber-200">
-        Loading cinematic story...
+      <div
+        className="flex min-h-[70vh] items-center justify-center text-sm text-ink-muted"
+        role="status"
+        aria-live="polite"
+      >
+        {shellDict.viewerLoading}
       </div>
     );
   }
 
   if (!gift) {
     return (
-      <div className="mx-auto max-w-lg px-6 py-24 text-center space-y-5">
-        <h1 className="font-display text-4xl text-foil">404 — Memory Not Found</h1>
-        <Link
-          to="/"
-          className="inline-flex rounded-full bg-amber-200 px-6 py-2.5 text-xs font-semibold text-stone-950"
-        >
-          Back to Love Gift
+      <div className="mx-auto max-w-lg px-6 py-24">
+        <h1 className="type-section font-display text-ink">{shellDict.viewerNotFoundTitle}</h1>
+        <p className="mt-4 text-base text-ink-muted">{shellDict.viewerNotFoundBody}</p>
+        <Link to="/" className="btn-quiet mt-8">
+          {shellDict.viewerNotFoundCta}
         </Link>
       </div>
     );
@@ -88,6 +122,7 @@ export const GiftViewerPage: React.FC = () => {
   };
 
   return (
+    <Suspense fallback={null}>
     <div className={`relative min-h-[calc(100vh-4rem)] ${stage === 'story' ? '' : 'pb-16'}`}>
       {stage !== 'story' && (
         <WebGLBackdrop
@@ -108,15 +143,14 @@ export const GiftViewerPage: React.FC = () => {
 
       {/* Preview Watermark Top Bar */}
       {!gift.isPaid && (
-        <div className="sticky top-16 z-30 flex flex-wrap items-center justify-center gap-3 border-b border-amber-300/30 bg-stone-950/90 px-4 py-2.5 text-center text-xs text-amber-200 backdrop-blur-md">
+        <div className="sticky top-16 z-30 flex flex-wrap items-center justify-center gap-3 border-b border-line bg-surface/95 px-4 py-2.5 text-center text-sm text-ink-muted backdrop-blur-md">
           <span>{dict.viewerPreviewBanner}</span>
           <button
             type="button"
             onClick={() => setShowCheckout(true)}
-            className="inline-flex items-center gap-1 rounded-full bg-amber-200 px-3.5 py-1 text-[11px] font-semibold text-stone-950 hover:brightness-105 cursor-pointer"
+            className="btn-seal !px-4 !py-1.5 !text-xs cursor-pointer"
           >
-            <Sparkles className="h-3 w-3" />
-            <span>{dict.viewerUnlockNow}</span>
+            {dict.viewerUnlockNow}
           </button>
         </div>
       )}
@@ -128,7 +162,7 @@ export const GiftViewerPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setPetalBurstNonce((n) => n + 1)}
-              className="rounded-full border border-rose-300/40 bg-black/60 px-3 py-2.5 text-xs text-rose-200 backdrop-blur-md hover:bg-black/80 cursor-pointer"
+              className="rounded-full border border-line-strong bg-surface/90 px-3 py-2.5 text-xs backdrop-blur-md cursor-pointer"
               title={gift.locale === 'vi' ? 'Rắc mưa cánh hoa / tuyết 3D' : 'Trigger petal/snow shower'}
             >
               🌸
@@ -137,16 +171,24 @@ export const GiftViewerPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setStage('curtain')}
-            className="rounded-full border border-white/20 bg-black/60 p-3 text-stone-200 backdrop-blur-md hover:bg-black/80 cursor-pointer"
-            title="Replay"
+            className="rounded-full border border-line-strong bg-surface/90 p-3 text-ink-muted backdrop-blur-md hover:text-ink cursor-pointer"
+            aria-label={gift.locale === 'vi' ? 'Xem lại từ đầu' : 'Replay from the start'}
           >
             <RotateCcw className="h-4 w-4" />
           </button>
           <button
             type="button"
             onClick={toggleMute}
-            className="rounded-full border border-amber-200/35 bg-black/60 p-3 text-amber-200 backdrop-blur-md hover:bg-black/80 cursor-pointer"
-            title="Toggle sound"
+            className="rounded-full border border-line-strong bg-surface/90 p-3 text-gold backdrop-blur-md cursor-pointer"
+            aria-label={
+              gift.locale === 'vi'
+                ? muted
+                  ? 'Bật nhạc'
+                  : 'Tắt nhạc'
+                : muted
+                  ? 'Turn music on'
+                  : 'Turn music off'
+            }
           >
             {muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
           </button>
@@ -155,20 +197,19 @@ export const GiftViewerPage: React.FC = () => {
 
       {/* Expired / Hibernating Grace Period Screen */}
       {expired ? (
-        <div className="mx-auto max-w-xl px-6 py-24 text-center">
-          <div className="glass-luxury rounded-[32px] p-10 space-y-5">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-amber-200/15 text-amber-200">
-              <Lock className="h-6 w-6" />
+        <div className="mx-auto max-w-xl px-6 py-24">
+          <div className="panel p-10">
+            <div className="flex h-12 w-12 items-center justify-center rounded-full border border-line-strong text-gold">
+              <Lock className="h-5 w-5" aria-hidden="true" />
             </div>
-            <h1 className="font-display text-3xl text-foil">{dict.viewerExpiredTitle}</h1>
-            <p className="text-sm text-stone-300 leading-relaxed">{dict.viewerExpiredDesc}</p>
+            <h1 className="type-section mt-6 font-display text-ink">{dict.viewerExpiredTitle}</h1>
+            <p className="mt-4 text-base text-ink-muted">{dict.viewerExpiredDesc}</p>
             <button
               type="button"
               onClick={() => setShowCheckout(true)}
-              className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-amber-200 to-rose-200 px-6 py-3 text-sm font-semibold text-stone-950 cursor-pointer"
+              className="btn-seal mt-8 cursor-pointer"
             >
-              <Sparkles className="h-4 w-4" />
-              <span>{dict.viewerWakeUpBtn}</span>
+              {dict.viewerWakeUpBtn}
             </button>
           </div>
         </div>
@@ -273,5 +314,6 @@ export const GiftViewerPage: React.FC = () => {
         />
       )}
     </div>
+    </Suspense>
   );
 };

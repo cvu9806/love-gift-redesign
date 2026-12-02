@@ -1,231 +1,346 @@
-@import "tailwindcss";
+@import 'tailwindcss';
 
+/* ---------------------------------------------------------------------------
+   PHÔNG CHỮ — tự host qua npm, không gọi Google Fonts lúc chạy.
+   Cả hai họ đều có subset `vietnamese` riêng với unicode-range, nên trình
+   duyệt chỉ tải phần dấu tiếng Việt khi trang thực sự dùng tới.
+
+   - Newsreader Variable : phông hiển thị (serif). 1 file ~12KB cho cả dải
+                           weight 200–800, độ tương phản nét vừa phải nên
+                           dấu ộ / ẫ / ự không bị mảnh và vỡ ở cỡ lớn.
+   - Be Vietnam Pro      : phông nội dung. Thiết kế cho tiếng Việt, dấu
+                           đặt đúng chỗ ở mọi weight.
+
+   Đã loại bỏ: Cormorant Garamond, Playfair Display, Dancing Script.
+   Dancing Script là phông script — dấu tiếng Việt chồng lên nét bay nên
+   không đọc được ở cỡ nhỏ; không dùng cho sản phẩm tiếng Việt.
+--------------------------------------------------------------------------- */
+@import '@fontsource-variable/newsreader/wght.css';
+@import '@fontsource/be-vietnam-pro/400.css';
+@import '@fontsource/be-vietnam-pro/500.css';
+@import '@fontsource/be-vietnam-pro/600.css';
+@import '@fontsource/be-vietnam-pro/700.css';
+
+/* ---------------------------------------------------------------------------
+   TOKEN NGỮ NGHĨA
+   Mọi utility màu/phông đều trỏ vào biến runtime, nên đổi giao diện
+   sáng/tối chỉ cần đổi *giá trị biến*, không ghi đè tên class Tailwind.
+--------------------------------------------------------------------------- */
+@theme inline {
+  --color-canvas: var(--lg-canvas);
+  --color-surface: var(--lg-surface);
+  --color-surface-raised: var(--lg-surface-raised);
+  --color-ink: var(--lg-ink);
+  --color-ink-muted: var(--lg-ink-muted);
+  --color-ink-subtle: var(--lg-ink-subtle);
+  --color-ink-inverse: var(--lg-ink-inverse);
+  --color-gold: var(--lg-gold);
+  --color-gold-soft: var(--lg-gold-soft);
+  --color-seal: var(--lg-seal);
+  --color-seal-ink: var(--lg-seal-ink);
+  --color-line: var(--lg-line);
+  --color-line-strong: var(--lg-line-strong);
+
+  --font-display: 'Newsreader Variable', Georgia, 'Times New Roman', serif;
+  --font-sans: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+
+  --radius-seal: 2px;
+  --radius-card: 14px;
+  --radius-pill: 999px;
+}
+
+/* --- Sơn mài (mặc định: tối) -------------------------------------------- */
+:root {
+  color-scheme: dark;
+
+  --lg-canvas: #15100c;
+  --lg-surface: #1e1711;
+  --lg-surface-raised: #2a2017;
+  --lg-ink: #f2e9dc;
+  --lg-ink-muted: #c3b2a0;
+  --lg-ink-subtle: #93836f;
+  --lg-ink-inverse: #15100c;
+  --lg-gold: #cba14a;
+  --lg-gold-soft: #e7ce92;
+  --lg-seal: #c2341d;
+  --lg-seal-ink: #fdf2ec;
+  --lg-line: rgba(203, 161, 74, 0.18);
+  --lg-line-strong: rgba(203, 161, 74, 0.42);
+
+  /* Nhịp chữ: tiếng Việt có dấu chồng hai tầng (Ộ, Ẫ, Ự) nên line-height
+     phải cao hơn tiếng Anh, nếu không dấu sẽ chạm dòng trên. */
+  --lg-leading-display: 1.16;
+  --lg-leading-body: 1.75;
+}
+
+/* --- Giấy vỏ trứng (sáng) ----------------------------------------------- */
+[data-appearance='light'] {
+  color-scheme: light;
+
+  --lg-canvas: #efebe1;
+  --lg-surface: #f7f4ec;
+  --lg-surface-raised: #fffdf8;
+  --lg-ink: #241a12;
+  --lg-ink-muted: #5a4a3c;
+  --lg-ink-subtle: #8a7765;
+  --lg-ink-inverse: #f7f4ec;
+  --lg-gold: #8a6a1f;
+  --lg-gold-soft: #a8842f;
+  --lg-seal: #b3301a;
+  --lg-seal-ink: #fdf2ec;
+  --lg-line: rgba(36, 26, 18, 0.14);
+  --lg-line-strong: rgba(138, 106, 31, 0.5);
+}
+
+/* ---------------------------------------------------------------------------
+   NỀN TẢNG
+--------------------------------------------------------------------------- */
 @layer base {
-  :root {
-    --font-display: 'Cormorant Garamond', 'Playfair Display', Georgia, serif;
-    --font-script: 'Dancing Script', cursive;
-    --font-sans: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
-  }
-
   html {
-    scroll-behavior: smooth;
+    background-color: var(--lg-canvas);
+    color: var(--lg-ink);
     font-family: var(--font-sans);
-    background-color: #09080d;
-    color: #f7f2ea;
-    transition: background-color 0.45s ease, color 0.45s ease;
-  }
-
-  html[data-appearance='light'] {
-    background-color: #fff5f8;
-    color: #3a1f2b;
+    font-size: 100%;
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
   }
 
   body {
     margin: 0;
     overflow-x: hidden;
+    line-height: var(--lg-leading-body);
+  }
+
+  /* Dấu tiếng Việt cần khoảng trên; không để trình duyệt nén lại. */
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    line-height: var(--lg-leading-display);
+    text-wrap: balance;
+    font-synthesis-weight: none;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  ::selection {
+    background: var(--lg-gold);
+    color: var(--lg-ink-inverse);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--lg-gold-soft);
+    outline-offset: 3px;
+    border-radius: 3px;
   }
 }
 
+/* ---------------------------------------------------------------------------
+   PHÔNG & NHỊP CHỮ
+--------------------------------------------------------------------------- */
 .font-display {
   font-family: var(--font-display);
+  line-height: var(--lg-leading-display);
 }
 
-.font-script {
-  font-family: var(--font-script);
+/* Thang chữ hiển thị. Mọi cỡ đều giữ line-height ≥ 1.14 để dấu tiếng Việt
+   không chạm dòng trên — đây là lý do không dùng leading-none/tight. */
+.type-hero {
+  font-size: clamp(2.25rem, 5.2vw, 4rem);
+  line-height: 1.14;
+  letter-spacing: -0.015em;
+  font-weight: 400;
 }
 
-/* Foil Shimmer Luxury Text — Dark Mode */
-.text-foil {
+.type-section {
+  font-size: clamp(1.625rem, 3vw, 2.375rem);
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  font-weight: 400;
+}
+
+.type-card {
+  font-size: clamp(1.125rem, 1.6vw, 1.375rem);
+  line-height: 1.3;
+  font-weight: 500;
+}
+
+/* Đoạn văn dài: giới hạn dưới 70 ký tự mỗi dòng. */
+.measure {
+  max-width: 34rem;
+}
+
+/* ---------------------------------------------------------------------------
+   CHẤT LIỆU
+   Sơn mài: nền nâu-đen ấm nhiều lớp. Thếp vàng: chỉ là đường chỉ mảnh ở
+   cạnh, không phải vầng sáng. Dấu sáp đỏ son: chỉ dùng cho hành động mở quà.
+--------------------------------------------------------------------------- */
+.lacquer {
+  background:
+    radial-gradient(130% 90% at 18% -10%, color-mix(in oklab, var(--lg-seal) 18%, transparent) 0%, transparent 58%),
+    radial-gradient(100% 80% at 92% 8%, color-mix(in oklab, var(--lg-gold) 12%, transparent) 0%, transparent 55%),
+    var(--lg-canvas);
+}
+
+/* Vân giấy cho chế độ sáng — rất nhẹ, chỉ đủ để mặt phẳng không bị chết. */
+[data-appearance='light'] .lacquer {
+  background:
+    radial-gradient(120% 80% at 15% -8%, rgba(179, 48, 26, 0.07) 0%, transparent 55%),
+    radial-gradient(90% 70% at 90% 5%, rgba(138, 106, 31, 0.08) 0%, transparent 55%),
+    var(--lg-canvas);
+}
+
+.panel {
+  background: var(--lg-surface);
+  border: 1px solid var(--lg-line);
+  border-radius: var(--radius-card);
+}
+
+/* Một bậc nổi hơn panel — dùng cho đúng một thứ trên mỗi trang. */
+.panel-raised {
+  background: var(--lg-surface-raised);
+  border: 1px solid var(--lg-line-strong);
+  border-radius: var(--radius-card);
+}
+
+.hairline {
+  border-color: var(--lg-line);
+}
+
+/* Đường chỉ vàng mảnh ở cạnh trên — thay cho box-shadow phát sáng. */
+.gilt-edge {
+  position: relative;
+}
+
+.gilt-edge::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 1px;
   background: linear-gradient(
-    110deg,
-    #f6d3a0 0%,
-    #fff7e6 28%,
-    #e5a67c 52%,
-    #fff5df 76%,
-    #d49b6a 100%
+    90deg,
+    transparent 0%,
+    var(--lg-gold) 28%,
+    var(--lg-gold-soft) 50%,
+    var(--lg-gold) 72%,
+    transparent 100%
   );
-  background-size: 220% auto;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  animation: foilShimmer 6s linear infinite;
+  opacity: 0.75;
 }
 
-/* Foil Shimmer Luxury Text — Blush Rose Light Mode */
-html[data-appearance='light'] .text-foil {
-  background: linear-gradient(
-    110deg,
-    #9d224f 0%,
-    #d94b7a 32%,
-    #b45309 55%,
-    #be2b60 80%,
-    #881b44 100%
-  );
-  background-size: 220% auto;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+/* ---------------------------------------------------------------------------
+   HÀNH ĐỘNG
+--------------------------------------------------------------------------- */
+.btn-seal {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: var(--lg-seal);
+  color: var(--lg-seal-ink);
+  border: 1px solid color-mix(in oklab, var(--lg-seal) 70%, black);
+  border-radius: var(--radius-pill);
+  padding: 0.8rem 1.5rem;
+  font-weight: 600;
+  font-size: 0.9375rem;
+  transition: background 0.18s ease;
 }
 
-@keyframes foilShimmer {
+.btn-seal:hover {
+  background: color-mix(in oklab, var(--lg-seal) 88%, white);
+}
+
+.btn-quiet {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--lg-ink);
+  border: 1px solid var(--lg-line-strong);
+  border-radius: var(--radius-pill);
+  padding: 0.8rem 1.5rem;
+  font-weight: 500;
+  font-size: 0.9375rem;
+  transition: background 0.18s ease;
+}
+
+.btn-quiet:hover {
+  background: color-mix(in oklab, var(--lg-gold) 10%, transparent);
+}
+
+/* ---------------------------------------------------------------------------
+   CHUYỂN ĐỘNG
+   Một khoảnh khắc duy nhất lúc tải trang: dấu sáp hạ xuống. Mọi chuyển động
+   khác phải do người dùng kích hoạt.
+--------------------------------------------------------------------------- */
+@keyframes sealPress {
   0% {
-    background-position: 0% center;
+    transform: scale(1.18) rotate(-7deg);
+    opacity: 0;
+  }
+  55% {
+    transform: scale(0.97) rotate(1.5deg);
+    opacity: 1;
   }
   100% {
-    background-position: 220% center;
+    transform: scale(1) rotate(0deg);
+    opacity: 1;
   }
 }
 
-/* Specular Glass Card — Dark Mode */
-.glass-luxury {
-  background: linear-gradient(
-    135deg,
-    rgba(255, 255, 255, 0.08) 0%,
-    rgba(255, 255, 255, 0.03) 100%
-  );
-  backdrop-filter: blur(18px);
-  -webkit-background-clip: padding-box;
-  border: 1px solid rgba(255, 240, 220, 0.14);
-  box-shadow:
-    0 20px 50px rgba(0, 0, 0, 0.45),
-    inset 0 1px 0 rgba(255, 245, 230, 0.16);
+.animate-seal-press {
+  animation: sealPress 0.72s cubic-bezier(0.2, 0.85, 0.25, 1) both;
 }
 
-/* Specular Glass Card — Blush Rose Light Mode */
-html[data-appearance='light'] .glass-luxury {
-  background: linear-gradient(
-    135deg,
-    rgba(255, 255, 255, 0.84) 0%,
-    rgba(255, 241, 246, 0.72) 100%
-  );
-  border: 1px solid rgba(225, 118, 154, 0.26);
-  box-shadow:
-    0 18px 45px rgba(186, 82, 120, 0.11),
-    inset 0 1px 0 rgba(255, 255, 255, 0.92);
-}
-
-.hairline-gold {
-  border: 1px solid rgba(246, 211, 160, 0.25);
-}
-
-html[data-appearance='light'] .hairline-gold {
-  border: 1px solid rgba(219, 112, 147, 0.35);
-}
-
-/* Semantic Light-Mode Surface & Text Harmony (Blush Rose Palette) */
-html[data-appearance='light'] body {
-  background-color: #fff5f8;
-  color: #3a1f2b;
-}
-
-html[data-appearance='light'] .text-stone-100,
-html[data-appearance='light'] .text-amber-50 {
-  color: #3b1d2a;
-}
-
-html[data-appearance='light'] .text-stone-200,
-html[data-appearance='light'] .text-amber-100,
-html[data-appearance='light'] .text-amber-100\/85,
-html[data-appearance='light'] .text-amber-100\/80 {
-  color: #562c3d;
-}
-
-html[data-appearance='light'] .text-stone-300,
-html[data-appearance='light'] .text-stone-300\/90 {
-  color: #6b4353;
-}
-
-html[data-appearance='light'] .text-stone-400 {
-  color: #8b6070;
-}
-
-html[data-appearance='light'] .text-amber-200,
-html[data-appearance='light'] .text-amber-200\/90,
-html[data-appearance='light'] .text-amber-200\/80,
-html[data-appearance='light'] .text-amber-200\/75 {
-  color: #b02a5b;
-}
-
-html[data-appearance='light'] .text-emerald-200,
-html[data-appearance='light'] .text-emerald-300,
-html[data-appearance='light'] .text-emerald-300\/80,
-html[data-appearance='light'] .text-emerald-300\/85 {
-  color: #0f766e;
-}
-
-html[data-appearance='light'] .text-rose-200,
-html[data-appearance='light'] .text-rose-300,
-html[data-appearance='light'] .text-rose-300\/90 {
-  color: #be185d;
-}
-
-html[data-appearance='light'] .bg-black\/30,
-html[data-appearance='light'] .bg-black\/35,
-html[data-appearance='light'] .bg-black\/40,
-html[data-appearance='light'] .bg-black\/25 {
-  background-color: rgba(255, 255, 255, 0.78);
-}
-
-html[data-appearance='light'] .bg-white\/5,
-html[data-appearance='light'] .bg-white\/8,
-html[data-appearance='light'] .bg-white\/10 {
-  background-color: rgba(244, 114, 182, 0.08);
-}
-
-html[data-appearance='light'] .bg-white\/15 {
-  background-color: rgba(244, 114, 182, 0.14);
-}
-
-html[data-appearance='light'] .border-white\/10,
-html[data-appearance='light'] .border-white\/12,
-html[data-appearance='light'] .border-white\/15,
-html[data-appearance='light'] .border-white\/20 {
-  border-color: rgba(219, 112, 147, 0.24);
-}
-
-html[data-appearance='light'] .bg-stone-900,
-html[data-appearance='light'] .bg-stone-950\/85,
-html[data-appearance='light'] .bg-stone-950\/90 {
-  background-color: rgba(255, 245, 248, 0.94);
-  color: #3a1f2b;
-}
-
-/* Ken Burns Cinematic Motion */
-@keyframes kenBurnsSlow {
-  0% {
-    transform: scale(1) translate3d(0, 0, 0);
+@keyframes riseIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
   }
-  100% {
-    transform: scale(1.11) translate3d(-1.5%, -1.5%, 0);
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 
-.animate-ken-burns {
-  animation: kenBurnsSlow 14s ease-in-out infinite alternate;
-}
-
-/* Custom subtle scrollbars */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-
-::-webkit-scrollbar-track {
-  background: rgba(255, 255, 255, 0.03);
-}
-
-::-webkit-scrollbar-thumb {
-  background: rgba(246, 211, 160, 0.28);
-  border-radius: 9999px;
-}
-
-html[data-appearance='light'] ::-webkit-scrollbar-thumb {
-  background: rgba(219, 112, 147, 0.35);
+.animate-rise {
+  animation: riseIn 0.6s ease-out both;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .text-foil,
-  .animate-ken-burns {
-    animation: none;
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
   }
 }
+
+/* ---------------------------------------------------------------------------
+   THANH CUỘN
+--------------------------------------------------------------------------- */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--lg-canvas);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--lg-line-strong);
+  border: 3px solid var(--lg-canvas);
+  border-radius: 999px;
+}
+
+/* ---------------------------------------------------------------------------
+   TẠM THỜI — các trang chưa chuyển sang token.
+   Xoá dòng import này ngay khi StudioPage / DashboardPage / ContributePage /
+   BespokePage / PartnerPortalPage đã dùng token. Xem docs/DESIGN_SYSTEM.md.
+--------------------------------------------------------------------------- */
+@import './styles/legacy-light.css';

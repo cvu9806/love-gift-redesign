@@ -261,7 +261,12 @@ export const StudioPage: React.FC = () => {
             <h1 className="font-display text-3xl sm:text-4xl text-foil font-semibold">
               {t('studioTitle')}
             </h1>
-            <p className="mt-1 text-xs sm:text-sm text-stone-300">{t('studioSubtitle')}</p>
+            <p className="mt-1 text-sm text-ink-muted">{t('studioSubtitle')}</p>
+            {/*
+              Thông báo sandbox đã chuyển từ trang chủ về đây. Dòng đầu tiên
+              khách nhìn thấy trên trang chủ không nên là một lời rào.
+            */}
+            <p className="mt-3 max-w-xl text-xs text-ink-subtle">{t('sandboxNotice')}</p>
           </div>
           <div className="flex items-center gap-2">
             {toast && (

@@ -1,258 +1,303 @@
-import React, { useState } from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import { ArrowRight, Check, Crown, Play, ShieldCheck, Sparkles, Wand2 } from 'lucide-react';
+import { ArrowUpRight, Check } from 'lucide-react';
 import { ThemeId } from '../types/gift';
 import { THEME_LIST } from '../themes/themeRegistry';
 import { PLANS, SELF_SERVE_PLANS, formatMoney } from '../config/plans';
 import { useI18n } from '../i18n/I18nContext';
-import { WebGLBackdrop } from '../engine/WebGLBackdrop';
+
+/**
+ * Nền WebGL chỉ được nạp SAU khung hình đầu tiên, và chỉ trên máy đủ khoẻ.
+ * Trước đây three.js nằm trong bundle chính của trang chủ — trang mà phần
+ * lớn khách mở lần đầu bằng 3G trong trình duyệt của Zalo.
+ */
+const WebGLBackdrop = lazy(() =>
+  import('../engine/WebGLBackdrop').then((m) => ({ default: m.WebGLBackdrop }))
+);
+
+function useDeferredRichBackdrop(): boolean {
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    const nav = navigator as Navigator & {
+      connection?: { saveData?: boolean; effectiveType?: string };
+      deviceMemory?: number;
+    };
+
+    // matchMedia có thể không tồn tại (jsdom, webview cũ) nên phải phòng.
+    const reducedMotion =
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const saveData = nav.connection?.saveData === true;
+    const slowLink = /(^|-)2g$/.test(nav.connection?.effectiveType ?? '');
+    const weakDevice = (nav.hardwareConcurrency ?? 8) <= 4;
+
+    if (reducedMotion || saveData || slowLink || weakDevice) return;
+
+    const idle = window.requestIdleCallback
+      ? window.requestIdleCallback(() => setReady(true), { timeout: 2500 })
+      : window.setTimeout(() => setReady(true), 1200);
+
+    return () => {
+      if (window.cancelIdleCallback && typeof idle === 'number') window.cancelIdleCallback(idle);
+      else window.clearTimeout(idle as number);
+    };
+  }, []);
+
+  return ready;
+}
+
+/**
+ * Khung điện thoại ở hero. Đây là chỗ duy nhất trên trang được phép "to
+ * tiếng": nó cho thấy chính thứ đang bán — một món quà đang niêm phong, chờ
+ * được mở. Vẽ xong ngay lập tức bằng gradient, 3D chồng lên sau.
+ */
+const GiftFrame: React.FC<{ themeId: ThemeId; hint: string }> = ({ themeId, hint }) => {
+  const { locale } = useI18n();
+  const theme = THEME_LIST.find((item) => item.id === themeId) ?? THEME_LIST[0];
+  const richBackdrop = useDeferredRichBackdrop();
+
+  return (
+    <div className="relative mx-auto w-full max-w-[19rem]">
+      <div
+        className="relative overflow-hidden rounded-[2rem] border border-line-strong"
+        style={{ aspectRatio: '9 / 16' }}
+      >
+        <div
+          className="absolute inset-0"
+          style={{
+            background: `radial-gradient(120% 70% at 50% 18%, ${theme.primaryHex}2e 0%, transparent 62%),
+                         radial-gradient(90% 60% at 80% 96%, ${theme.accentHex}26 0%, transparent 58%),
+                         linear-gradient(176deg, #1b1510 0%, #120d09 100%)`,
+          }}
+        />
+
+        {richBackdrop && (
+          <Suspense fallback={null}>
+            <div className="absolute inset-0 opacity-70">
+              <WebGLBackdrop themeId={theme.id} />
+            </div>
+          </Suspense>
+        )}
+
+        <div className="relative flex h-full flex-col items-center justify-center gap-5 px-7 text-center">
+          <div
+            className="animate-seal-press flex h-20 w-20 items-center justify-center rounded-full bg-seal"
+            style={{
+              boxShadow:
+                'inset 0 0 0 1px color-mix(in oklab, var(--lg-gold) 60%, transparent), 0 10px 26px rgba(0,0,0,.4)',
+            }}
+          >
+            <span className="font-display text-2xl text-seal-ink">LG</span>
+          </div>
+
+          <p className="font-script text-[0.9375rem] text-ink-muted">{hint}</p>
+        </div>
+      </div>
+
+      {/* Nhãn dịp — gắn vào khung, không phải một thẻ rời. */}
+      <div className="panel absolute -bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-2 px-3.5 py-2">
+        <span
+          className="h-2 w-2 rounded-full"
+          style={{ background: theme.primaryHex }}
+          aria-hidden="true"
+        />
+        <span className="text-xs text-ink-muted">{theme.musicName[locale]}</span>
+      </div>
+    </div>
+  );
+};
 
 export const LandingPage: React.FC = () => {
   const { locale, currency, t } = useI18n();
-  const [heroTheme, setHeroTheme] = useState<ThemeId>('love');
+  const [activeTheme, setActiveTheme] = useState<ThemeId>('love');
+  const [showAllOccasions, setShowAllOccasions] = useState(false);
+
+  const occasions = showAllOccasions ? THEME_LIST : THEME_LIST.slice(0, 6);
 
   return (
-    <div className="relative min-h-screen">
-      <WebGLBackdrop themeId={heroTheme} />
+    <div className="lacquer">
+      {/* ================= HERO ================= */}
+      <section className="mx-auto max-w-6xl px-4 pt-14 pb-20 sm:px-6 sm:pt-20 sm:pb-28">
+        <div className="grid items-center gap-14 lg:grid-cols-[1.05fr_0.95fr] lg:gap-20">
+          <div className="animate-rise">
+            <h1 className="type-hero font-display text-ink">
+              {t('heroTitle1')}
+              <br />
+              <em className="italic text-gold-soft">{t('heroTitle2')}</em>
+            </h1>
 
-      {/* Sandbox notice strip */}
-      <div className="border-b border-amber-200/15 bg-amber-200/8 px-4 py-2 text-center text-[11px] text-amber-100/85">
-        {t('sandboxNotice')}
-      </div>
+            <p className="measure mt-7 text-base text-ink-muted">{t('heroSubtitle')}</p>
 
-      {/* HERO SECTION */}
-      <section className="mx-auto max-w-6xl px-4 sm:px-6 pt-16 pb-20 sm:pt-24 sm:pb-28 text-center">
-        <motion.div
-          initial={{ opacity: 0, y: 18 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.7 }}
-          className="mb-6 inline-flex items-center gap-2 rounded-full border border-amber-200/25 bg-amber-200/10 px-4 py-1.5 text-[11px] font-medium tracking-[0.2em] text-amber-200"
-        >
-          <Sparkles className="h-3.5 w-3.5" />
-          <span>{t('heroEyebrow')}</span>
-        </motion.div>
+            <div className="mt-9 flex flex-wrap items-center gap-3">
+              <Link to={`/studio?theme=${activeTheme}`} className="btn-seal">
+                {t('heroCtaPrimary')}
+              </Link>
+              <Link to={`/g/demo-${activeTheme}`} className="btn-quiet">
+                {t('heroCtaSecondary')}
+              </Link>
+            </div>
 
-        <motion.h1
-          initial={{ opacity: 0, y: 22 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.1, duration: 0.8 }}
-          className="font-display text-4xl sm:text-6xl lg:text-7xl font-semibold leading-[1.08] tracking-tight max-w-4xl mx-auto"
-        >
-          <span className="text-stone-100 block">{t('heroTitle1')}</span>
-          <span className="text-foil block mt-1">{t('heroTitle2')}</span>
-        </motion.h1>
+            <p className="mt-5 text-sm text-ink-subtle">{t('heroNote')}</p>
+          </div>
 
-        <motion.p
-          initial={{ opacity: 0, y: 22 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.2, duration: 0.8 }}
-          className="mt-6 max-w-2xl mx-auto text-sm sm:text-base text-stone-300 leading-relaxed"
-        >
-          {t('heroSubtitle')}
-        </motion.p>
-
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.3, duration: 0.8 }}
-          className="mt-9 flex flex-wrap items-center justify-center gap-4"
-        >
-          <Link
-            to={`/studio?theme=${heroTheme}`}
-            className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-amber-200 via-rose-200 to-amber-200 px-7 py-3.5 text-sm font-semibold text-stone-950 shadow-[0_0_40px_rgba(246,211,160,0.35)] hover:scale-[1.02] transition"
-          >
-            <Wand2 className="h-4 w-4" />
-            <span>{t('heroCtaPrimary')}</span>
-            <ArrowRight className="h-4 w-4" />
-          </Link>
-
-          <a
-            href="#showcase"
-            className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/5 px-7 py-3.5 text-sm font-medium text-amber-50 hover:bg-white/10 transition"
-          >
-            <Play className="h-4 w-4 text-amber-200" />
-            <span>{t('heroCtaSecondary')}</span>
-          </a>
-        </motion.div>
-
-        {/* Live 3D Backdrop Switcher Pills */}
-        <div className="mt-10 flex flex-wrap items-center justify-center gap-2">
-          {THEME_LIST.map((theme) => (
-            <button
-              key={theme.id}
-              type="button"
-              onClick={() => setHeroTheme(theme.id)}
-              className={`rounded-full px-3.5 py-1.5 text-xs transition cursor-pointer ${
-                heroTheme === theme.id
-                  ? 'border border-amber-300/70 bg-amber-200/20 text-amber-100'
-                  : 'border border-white/10 bg-white/5 text-stone-300 hover:bg-white/10'
-              }`}
-            >
-              {theme.emoji} {theme.name[locale]}
-            </button>
-          ))}
-        </div>
-
-        {/* Trust bullets */}
-        <div className="mt-10 flex flex-wrap items-center justify-center gap-x-8 gap-y-2 text-xs text-stone-400">
-          <span className="inline-flex items-center gap-1.5">
-            <ShieldCheck className="h-4 w-4 text-emerald-300/80" /> {t('heroTrust1')}
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <ShieldCheck className="h-4 w-4 text-emerald-300/80" /> {t('heroTrust2')}
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <ShieldCheck className="h-4 w-4 text-emerald-300/80" /> {t('heroTrust3')}
-          </span>
+          <GiftFrame themeId={activeTheme} hint={t('heroFrameHint')} />
         </div>
       </section>
 
-      {/* 5 THEMES SHOWCASE */}
-      <section id="showcase" className="mx-auto max-w-6xl px-4 sm:px-6 py-16">
-        <div className="text-center mb-12">
-          <h2 className="font-display text-3xl sm:text-5xl text-foil font-semibold">
-            {t('showcaseTitle')}
-          </h2>
-          <p className="mt-3 text-sm sm:text-base text-stone-300 max-w-2xl mx-auto">
-            {t('showcaseSubtitle')}
-          </p>
-        </div>
+      {/* ================= DỊP ================= */}
+      {/*
+        Trước đây là lưới 10 thẻ kính mờ giống hệt nhau. Đây là một danh
+        sách, nên nó được trình bày như danh sách: hàng, có đường kẻ mảnh.
+      */}
+      <section id="showcase" className="border-t border-line">
+        <div className="mx-auto max-w-6xl px-4 py-18 sm:px-6 sm:py-24">
+          <h2 className="type-section font-display text-ink">{t('showcaseTitle')}</h2>
+          <p className="measure mt-4 text-base text-ink-muted">{t('showcaseSubtitle')}</p>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {THEME_LIST.map((theme) => (
-            <div
-              key={theme.id}
-              onMouseEnter={() => setHeroTheme(theme.id)}
-              className="glass-luxury group flex flex-col justify-between rounded-[26px] p-6 transition hover:-translate-y-1 hover:border-amber-200/35"
-            >
-              <div>
-                <div className="mb-4 flex items-center justify-between">
+          <ul className="mt-12 border-t border-line">
+            {occasions.map((theme) => (
+              <li key={theme.id} className="border-b border-line">
+                <div
+                  onMouseEnter={() => setActiveTheme(theme.id)}
+                  className="flex flex-col gap-4 py-6 sm:flex-row sm:items-center sm:gap-8"
+                >
                   <span
-                    className="flex h-12 w-12 items-center justify-center rounded-2xl text-2xl"
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-lg"
                     style={{
-                      background: `radial-gradient(circle, ${theme.primaryHex}33, transparent 80%)`,
-                      border: `1px solid ${theme.primaryHex}55`,
+                      background: `${theme.primaryHex}1f`,
+                      border: `1px solid ${theme.primaryHex}4d`,
                     }}
+                    aria-hidden="true"
                   >
                     {theme.emoji}
                   </span>
-                  <span className="text-[11px] uppercase tracking-widest text-stone-400">
-                    WebGL 3D
-                  </span>
-                </div>
-                <h3 className="font-display text-2xl font-semibold text-amber-50">
-                  {theme.name[locale]}
-                </h3>
-                <p className="mt-2 text-xs sm:text-sm text-stone-300 leading-relaxed">
-                  {theme.subtitle[locale]}
-                </p>
-              </div>
 
-              <div className="mt-6 flex items-center gap-2.5 pt-4 border-t border-white/10">
-                <Link
-                  to={`/g/demo-${theme.id}`}
-                  className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-full bg-white/10 hover:bg-white/20 px-4 py-2 text-xs font-semibold text-amber-100 transition"
-                >
-                  <Play className="h-3.5 w-3.5" />
-                  <span>{t('showcaseTryDemo')}</span>
-                </Link>
-                <Link
-                  to={`/studio?theme=${theme.id}`}
-                  className="inline-flex items-center justify-center rounded-full border border-amber-200/35 px-4 py-2 text-xs font-medium text-amber-200 hover:bg-amber-200/15 transition"
-                >
-                  {t('showcaseCreateWithTheme')}
-                </Link>
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* HOW IT WORKS */}
-      <section className="mx-auto max-w-6xl px-4 sm:px-6 py-16">
-        <h2 className="font-display text-3xl sm:text-4xl text-center text-amber-50 font-semibold mb-10">
-          {t('howTitle')}
-        </h2>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {[
-            { title: t('howStep1Title'), desc: t('howStep1Desc') },
-            { title: t('howStep2Title'), desc: t('howStep2Desc') },
-            { title: t('howStep3Title'), desc: t('howStep3Desc') },
-          ].map((step, i) => (
-            <div key={i} className="glass-luxury rounded-[24px] p-6">
-              <div className="mb-3 font-display text-2xl text-amber-200">{step.title}</div>
-              <p className="text-sm text-stone-300 leading-relaxed">{step.desc}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* PRICING SECTION */}
-      <section id="pricing" className="mx-auto max-w-6xl px-4 sm:px-6 py-16 pb-24">
-        <div className="text-center mb-12">
-          <h2 className="font-display text-3xl sm:text-5xl text-foil font-semibold">
-            {t('pricingTitle')}
-          </h2>
-          <p className="mt-3 text-sm sm:text-base text-stone-300 max-w-2xl mx-auto">
-            {t('pricingSubtitle')}
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
-          {[...SELF_SERVE_PLANS, PLANS.bespoke].map((plan) => {
-            const price = currency === 'VND' ? plan.priceVnd : plan.priceUsd;
-            const isBespoke = plan.id === 'bespoke';
-            return (
-              <div
-                key={plan.id}
-                className={`glass-luxury relative flex flex-col justify-between rounded-[26px] p-6 ${
-                  plan.recommended ? 'border-2 border-amber-300/70 shadow-[0_0_50px_rgba(246,211,160,0.18)]' : ''
-                }`}
-              >
-                <div>
-                  {plan.badge && (
-                    <span className="mb-3 inline-flex items-center gap-1 rounded-full bg-amber-200/20 px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-amber-200">
-                      {isBespoke && <Crown className="h-3 w-3" />}
-                      {plan.badge[locale]}
-                    </span>
-                  )}
-                  <h3 className="font-display text-2xl font-semibold text-amber-50">
-                    {plan.name[locale]}
-                  </h3>
-                  <p className="mt-1 text-xs text-stone-400">{plan.tagline[locale]}</p>
-
-                  <div className="mt-5 flex items-baseline gap-1.5">
-                    <span className="font-display text-4xl font-bold text-foil">
-                      {isBespoke ? (locale === 'vi' ? 'Từ ' : 'From ') : ''}
-                      {formatMoney(price, currency)}
-                    </span>
-                    <span className="text-xs text-stone-400">/ {plan.durationLabel[locale]}</span>
+                  <div className="min-w-0 flex-1">
+                    <h3 className="type-card font-display text-ink">{theme.name[locale]}</h3>
+                    <p className="mt-1.5 text-sm text-ink-muted">{theme.subtitle[locale]}</p>
                   </div>
 
-                  <ul className="mt-6 space-y-2.5 text-xs text-stone-200">
-                    {plan.features[locale].map((f, idx) => (
-                      <li key={idx} className="flex items-start gap-2">
-                        <Check className="h-4 w-4 text-emerald-300 shrink-0 mt-0.5" />
-                        <span>{f}</span>
+                  <div className="flex shrink-0 items-center gap-5">
+                    <Link
+                      to={`/g/demo-${theme.id}`}
+                      className="inline-flex items-center gap-1.5 text-sm font-medium text-gold hover:text-ink"
+                    >
+                      {t('showcaseTryDemo')}
+                      <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                    </Link>
+                    <Link
+                      to={`/studio?theme=${theme.id}`}
+                      className="text-sm text-ink-muted hover:text-ink"
+                    >
+                      {t('showcaseCreateWithTheme')}
+                    </Link>
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ul>
+
+          {!showAllOccasions && THEME_LIST.length > 6 && (
+            <button
+              type="button"
+              onClick={() => setShowAllOccasions(true)}
+              className="mt-8 text-sm font-medium text-gold hover:text-ink cursor-pointer"
+            >
+              {t('showcaseSeeAll')} ({THEME_LIST.length})
+            </button>
+          )}
+        </div>
+      </section>
+
+      {/* ================= BA BƯỚC ================= */}
+      {/* Nội dung này thực sự là một trình tự, nên đánh số là đúng chỗ. */}
+      <section className="border-t border-line">
+        <div className="mx-auto max-w-6xl px-4 py-18 sm:px-6 sm:py-24">
+          <h2 className="type-section font-display text-ink">{t('howTitle')}</h2>
+
+          <ol className="mt-12 grid gap-10 md:grid-cols-3 md:gap-8">
+            {[
+              { title: t('howStep1Title'), desc: t('howStep1Desc') },
+              { title: t('howStep2Title'), desc: t('howStep2Desc') },
+              { title: t('howStep3Title'), desc: t('howStep3Desc') },
+            ].map((step, index) => (
+              <li key={step.title} className="border-t border-line-strong pt-5">
+                <span className="font-display text-sm text-gold">{index + 1}</span>
+                <h3 className="type-card mt-2 font-display text-ink">{step.title}</h3>
+                <p className="mt-2.5 text-sm text-ink-muted">{step.desc}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      {/* ================= GIÁ ================= */}
+      <section id="pricing" className="border-t border-line">
+        <div className="mx-auto max-w-6xl px-4 py-18 sm:px-6 sm:py-24">
+          <h2 className="type-section font-display text-ink">{t('pricingTitle')}</h2>
+          <p className="measure mt-4 text-base text-ink-muted">{t('pricingSubtitle')}</p>
+
+          <div className="mt-12 grid gap-5 md:grid-cols-3">
+            {SELF_SERVE_PLANS.map((plan) => {
+              const price = currency === 'VND' ? plan.priceVnd : plan.priceUsd;
+              const featured = plan.recommended === true;
+
+              return (
+                <div
+                  key={plan.id}
+                  className={`${featured ? 'panel-raised gilt-edge' : 'panel'} flex flex-col p-7`}
+                >
+                  <h3 className="type-card font-display text-ink">{plan.name[locale]}</h3>
+                  <p className="mt-1 text-sm text-ink-subtle">{plan.tagline[locale]}</p>
+
+                  <p className="mt-6 flex items-baseline gap-2">
+                    <span className="font-display text-3xl text-ink">
+                      {formatMoney(price, currency)}
+                    </span>
+                    <span className="text-sm text-ink-subtle">
+                      / {plan.durationLabel[locale]}
+                    </span>
+                  </p>
+
+                  <ul className="mt-7 flex-1 space-y-3">
+                    {plan.features[locale].map((feature) => (
+                      <li key={feature} className="flex gap-2.5 text-sm text-ink-muted">
+                        <Check className="mt-0.5 h-4 w-4 shrink-0 text-gold" aria-hidden="true" />
+                        <span>{feature}</span>
                       </li>
                     ))}
                   </ul>
-                </div>
 
-                <Link
-                  to={isBespoke ? '/bespoke' : '/studio'}
-                  className={`mt-7 inline-flex items-center justify-center rounded-full px-5 py-3 text-xs font-semibold transition ${
-                    plan.recommended
-                      ? 'bg-gradient-to-r from-amber-200 to-rose-200 text-stone-950 hover:brightness-105'
-                      : 'border border-white/20 bg-white/8 text-amber-50 hover:bg-white/15'
-                  }`}
-                >
-                  {isBespoke ? t('pricingBespokeCta') : t('pricingStartFree')}
-                </Link>
-              </div>
-            );
-          })}
+                  <Link
+                    to="/studio"
+                    className={`mt-8 justify-center ${featured ? 'btn-seal' : 'btn-quiet'}`}
+                  >
+                    {t('pricingStartFree')}
+                  </Link>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Bespoke không phải một bậc giá ngang hàng, nên không trình bày
+              như cột thứ tư. */}
+          <div className="panel mt-6 flex flex-col gap-5 p-7 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h3 className="type-card font-display text-ink">{t('pricingBespokeTitle')}</h3>
+              <p className="measure mt-1.5 text-sm text-ink-muted">{t('pricingBespokeBody')}</p>
+            </div>
+            <Link to="/bespoke" className="btn-quiet shrink-0">
+              {t('pricingBespokeCta')}
+              <span className="text-ink-subtle">
+                {formatMoney(
+                  currency === 'VND' ? PLANS.bespoke.priceVnd : PLANS.bespoke.priceUsd,
+                  currency
+                )}
+                +
+              </span>
+            </Link>
+          </div>
         </div>
       </section>
     </div>

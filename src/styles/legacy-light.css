@@ -1,0 +1,187 @@
+/* ===========================================================================
+   LỚP ĐỆM TẠM THỜI — SẼ XOÁ
+   ===========================================================================
+
+   File này tồn tại vì 5 trang và 15 component engine vẫn đang viết màu trực
+   tiếp bằng tên utility của Tailwind (`text-stone-300`, `bg-black/30`,
+   `border-white/10`...). Nó ánh xạ những tên đó sang token ngữ nghĩa mới,
+   nên toàn bộ ứng dụng đổi sang bảng màu sơn mài ngay lập tức, kể cả các
+   trang chưa được refactor.
+
+   Đây KHÔNG phải cách làm đúng. Ghi đè theo tên utility là lý do chế độ
+   sáng trước đây luôn trông "gần đúng mà chưa đúng": mỗi lần ai đó dùng một
+   utility mới chưa có trong danh sách dưới, chỗ đó sẽ lệch màu.
+
+   CÁCH XOÁ: refactor từng trang sang token (`text-ink`, `bg-surface`,
+   `border-line`...), xoá khối tương ứng ở đây, rồi xoá luôn dòng
+   `@import './styles/legacy-light.css'` ở cuối src/index.css.
+
+   Tiến độ:
+     [x] LandingPage      — đã dùng token
+     [x] Navbar           — đã dùng token
+     [x] GiftViewerPage   — khung trang đã dùng token
+     [ ] StudioPage
+     [ ] DashboardPage
+     [ ] ContributePage
+     [ ] BespokePage
+     [ ] PartnerPortalPage
+     [ ] src/engine/*     (15 file)
+   =========================================================================== */
+
+/* --- Các class dùng chung, đã viết lại bằng token ------------------------ */
+
+/* Trước đây là chữ gradient nhũ vàng chạy vô hạn. Đã bỏ animation: chuyển
+   động không ngừng ở tiêu đề làm chữ khó đọc và là dấu hiệu rõ nhất của
+   giao diện làm sẵn. Giờ chỉ là màu vàng thếp tĩnh. */
+.text-foil {
+  color: var(--lg-gold-soft);
+}
+
+[data-appearance='light'] .text-foil {
+  color: var(--lg-gold);
+}
+
+/* Trước đây là thẻ kính mờ backdrop-blur(18px) + 2 lớp shadow. Blur 18px
+   trên nhiều thẻ cùng lúc là nguyên nhân tụt khung hình trên điện thoại. */
+.glass-luxury {
+  background: var(--lg-surface);
+  border: 1px solid var(--lg-line);
+  border-radius: var(--radius-card);
+}
+
+.hairline-gold {
+  border: 1px solid var(--lg-line-strong);
+}
+
+/* Phông "viết tay": dùng serif in nghiêng thay cho Dancing Script.
+   Phông script đặt dấu tiếng Việt chồng lên nét bay, chữ "ưở", "ẫ", "ộ"
+   gần như không đọc được ở cỡ thân bài. Serif nghiêng vẫn cho cảm giác
+   thư tay mà dấu vẫn rõ. */
+.font-script {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: 0.005em;
+  line-height: 1.7;
+}
+
+.animate-ken-burns {
+  animation: kenBurnsSlow 18s ease-in-out infinite alternate;
+}
+
+@keyframes kenBurnsSlow {
+  0% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  100% {
+    transform: scale(1.08) translate3d(-1.2%, -1.2%, 0);
+  }
+}
+
+/* --- Ánh xạ bảng màu cũ sang token (áp cho cả hai chế độ) ---------------- */
+
+.text-stone-100,
+.text-stone-200,
+.text-amber-50,
+.text-amber-100,
+.text-amber-100\/85,
+.text-amber-100\/80 {
+  color: var(--lg-ink);
+}
+
+.text-stone-300,
+.text-stone-300\/90 {
+  color: var(--lg-ink-muted);
+}
+
+.text-stone-400,
+.text-stone-500 {
+  color: var(--lg-ink-subtle);
+}
+
+.text-amber-200,
+.text-amber-200\/90,
+.text-amber-200\/80,
+.text-amber-200\/75,
+.text-amber-300 {
+  color: var(--lg-gold);
+}
+
+[data-appearance='light'] .text-amber-200,
+[data-appearance='light'] .text-amber-200\/90,
+[data-appearance='light'] .text-amber-200\/80,
+[data-appearance='light'] .text-amber-200\/75,
+[data-appearance='light'] .text-amber-300 {
+  color: var(--lg-gold);
+}
+
+/* Trạng thái thành công từng dùng emerald — hue nhấn thứ ba trên cùng một
+   trang. Gộp về vàng thếp để chỉ còn một màu nhấn. */
+.text-emerald-200,
+.text-emerald-300,
+.text-emerald-300\/80,
+.text-emerald-300\/85,
+.text-emerald-400 {
+  color: var(--lg-gold);
+}
+
+.text-rose-200,
+.text-rose-300,
+.text-rose-300\/90 {
+  color: var(--lg-seal);
+}
+
+.text-stone-950,
+.text-stone-900 {
+  color: var(--lg-ink-inverse);
+}
+
+.bg-black\/25,
+.bg-black\/30,
+.bg-black\/35,
+.bg-black\/40 {
+  background-color: var(--lg-surface);
+}
+
+.bg-white\/5,
+.bg-white\/8,
+.bg-white\/10 {
+  background-color: color-mix(in oklab, var(--lg-gold) 7%, transparent);
+}
+
+.bg-white\/15,
+.bg-white\/20 {
+  background-color: color-mix(in oklab, var(--lg-gold) 14%, transparent);
+}
+
+.bg-stone-900,
+.bg-stone-950,
+.bg-stone-950\/85,
+.bg-stone-950\/90 {
+  background-color: var(--lg-surface);
+  color: var(--lg-ink);
+}
+
+.bg-amber-200,
+.bg-amber-200\/20,
+.bg-amber-200\/15,
+.bg-amber-200\/10,
+.bg-amber-200\/8 {
+  background-color: color-mix(in oklab, var(--lg-gold) 16%, transparent);
+}
+
+.border-white\/10,
+.border-white\/12,
+.border-white\/15,
+.border-white\/20,
+.border-amber-200\/15,
+.border-amber-200\/25,
+.border-amber-200\/30,
+.border-amber-200\/35 {
+  border-color: var(--lg-line);
+}
+
+.border-amber-300\/70,
+.border-amber-200\/70 {
+  border-color: var(--lg-line-strong);
+}
