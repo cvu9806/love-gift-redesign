@@ -21,7 +21,11 @@ Ba quy tắc đi kèm:
    khung điện thoại có dấu sáp. Mọi thứ còn lại giữ im lặng.
 3. **Chuyển động phải do người dùng gây ra**, trừ một khoảnh khắc duy nhất
    lúc tải trang (dấu sáp hạ xuống). Không hiệu ứng trôi lên ở từng khối,
-   không chữ nhũ chạy vô hạn, không hover nhấc thẻ.
+   không hover nhấc thẻ. Chữ nhũ vàng được dùng nhưng ở dạng **tĩnh**: thứ
+   phải bỏ là animation chạy vô hạn, không phải bản thân chất nhũ.
+
+Mặc định là **nền sơn mài**. Nền giấy từng là mặc định và làm cả trang trông
+nhạt; nó vẫn còn nhưng là lựa chọn thứ hai.
 
 ---
 
@@ -87,18 +91,18 @@ không bao giờ ghi đè tên class Tailwind.
 
 | Token | Utility | Sơn mài (tối) | Giấy (sáng) |
 | --- | --- | --- | --- |
-| `--lg-canvas` | `bg-canvas` | `#15100c` | `#efebe1` |
-| `--lg-surface` | `bg-surface` | `#1e1711` | `#f7f4ec` |
-| `--lg-surface-raised` | `bg-surface-raised` | `#2a2017` | `#fffdf8` |
-| `--lg-ink` | `text-ink` | `#f2e9dc` | `#241a12` |
-| `--lg-ink-muted` | `text-ink-muted` | `#c3b2a0` | `#5a4a3c` |
-| `--lg-ink-subtle` | `text-ink-subtle` | `#93836f` | `#8a7765` |
-| `--lg-ink-inverse` | `text-ink-inverse` | `#15100c` | `#f7f4ec` |
-| `--lg-gold` | `text-gold` | `#cba14a` | `#8a6a1f` |
-| `--lg-gold-soft` | `text-gold-soft` | `#e7ce92` | `#a8842f` |
-| `--lg-seal` | `bg-seal` | `#c2341d` | `#b3301a` |
-| `--lg-line` | `border-line` | vàng 18% | mực 14% |
-| `--lg-line-strong` | `border-line-strong` | vàng 42% | vàng 50% |
+| `--lg-canvas` | `bg-canvas` | `#140d08` | `#fffbf4` |
+| `--lg-surface` | `bg-surface` | `#221711` | `#ffffff` |
+| `--lg-surface-raised` | `bg-surface-raised` | `#30211a` | `#ffffff` |
+| `--lg-ink` | `text-ink` | `#fff6ea` | `#1a110a` |
+| `--lg-ink-muted` | `text-ink-muted` | `#e0cdb8` | `#4a3a2b` |
+| `--lg-ink-subtle` | `text-ink-subtle` | `#ad9880` | `#7a6552` |
+| `--lg-ink-inverse` | `text-ink-inverse` | `#140d08` | `#ffffff` |
+| `--lg-gold` | `text-gold` | `#f2c14e` | `#9a6b0c` |
+| `--lg-gold-soft` | `text-gold-soft` | `#ffe6a8` | `#8f6109` |
+| `--lg-seal` | `bg-seal` | `#d63a16` | `#c8321a` |
+| `--lg-line` | `border-line` | vàng 26% | mực 13% |
+| `--lg-line-strong` | `border-line-strong` | vàng 58% | vàng 45% |
 
 Lưu ý: `--lg-gold` ở chế độ sáng **đậm hơn** chế độ tối, không phải cùng một
 màu. Vàng sáng trên nền giấy không đạt độ tương phản.
@@ -111,6 +115,7 @@ màu. Vàng sáng trên nền giấy không đạt độ tương phản.
 | `.panel` | Bề mặt nổi một bậc |
 | `.panel-raised` | Bề mặt nổi hai bậc — **một lần mỗi trang** |
 | `.gilt-edge` | Đường chỉ vàng mảnh ở cạnh trên, thay cho shadow phát sáng |
+| `.text-gilt` | Chữ nhũ vàng **tĩnh**. Đúng một dòng tiêu đề mỗi trang |
 | `.btn-seal` | Hành động chính (đỏ son) |
 | `.btn-quiet` | Hành động thứ cấp (viền) |
 
