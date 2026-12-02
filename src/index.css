@@ -252,6 +252,13 @@
   border-radius: var(--radius-card);
 }
 
+/* Trên nền giấy, bề mặt và nền chỉ chênh nhau vài phần trăm độ sáng nên
+   thẻ gần như tàng hình. Một bóng đổ rất nhẹ đủ để tách lớp. */
+[data-appearance='light'] .panel,
+[data-appearance='light'] .panel-raised {
+  box-shadow: 0 1px 2px rgba(26, 17, 10, 0.05), 0 8px 24px -16px rgba(26, 17, 10, 0.18);
+}
+
 /* Một bậc nổi hơn panel — dùng cho đúng một thứ trên mỗi trang. */
 .panel-raised {
   background: var(--lg-surface-raised);
@@ -415,21 +422,54 @@
   color: transparent;
 }
 
+/* Nút chính ở cấp THẺ. Nền đặc màu vàng thếp nên nó đọc ra là nút ngay cả
+   khi liếc nhanh. Đỏ son vẫn để dành cho một hành động chính duy nhất của
+   cả khung nhìn, nên nút này dùng vàng. */
+.btn-gold {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  background: var(--lg-gold);
+  color: var(--lg-ink-inverse);
+  border: 1px solid color-mix(in oklab, var(--lg-gold) 72%, #000);
+  border-radius: var(--radius-pill);
+  padding: 0.7rem 1.25rem;
+  font-weight: 600;
+  font-size: 0.9375rem;
+  box-shadow: 0 8px 20px -10px color-mix(in oklab, var(--lg-gold) 85%, transparent);
+  transition: background 0.18s ease;
+}
+
+.btn-gold:hover {
+  background: color-mix(in oklab, var(--lg-gold) 88%, white);
+}
+
+/* Nút phụ. Trước đây chỉ có viền và nền trong suốt nên trên nền giấy nó
+   trông như chữ. Giờ có nền bề mặt riêng để tách khỏi thẻ. */
 .btn-quiet {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 0.5rem;
+  min-height: 2.75rem;
   color: var(--lg-ink);
+  background: var(--lg-surface);
   border: 1px solid var(--lg-line-strong);
   border-radius: var(--radius-pill);
-  padding: 0.8rem 1.5rem;
-  font-weight: 500;
+  padding: 0.7rem 1.25rem;
+  font-weight: 600;
   font-size: 0.9375rem;
   transition: background 0.18s ease;
 }
 
+[data-appearance='light'] .btn-quiet {
+  box-shadow: 0 1px 2px rgba(26, 17, 10, 0.07);
+}
+
 .btn-quiet:hover {
-  background: color-mix(in oklab, var(--lg-gold) 10%, transparent);
+  background: color-mix(in oklab, var(--lg-gold) 10%, var(--lg-surface));
 }
 
 /* ---------------------------------------------------------------------------

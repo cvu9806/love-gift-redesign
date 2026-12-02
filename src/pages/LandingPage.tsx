@@ -247,15 +247,21 @@ export const LandingPage: React.FC = () => {
           <h2 className="type-section font-display text-ink">{t('showcaseTitle')}</h2>
           <p className="measure mt-4 text-base text-ink-muted">{t('showcaseSubtitle')}</p>
 
-          <ul className="mt-12 border-t border-line">
+          {/*
+            Trước đây đây là các hàng ngăn nhau bằng đường kẻ. Trên điện
+            thoại kiểu đó không đọc ra là "các lựa chọn": mọi thứ trôi thành
+            một dải chữ. Giờ mỗi dịp là một THẺ riêng, có nền và viền, với
+            hai nút thật ở đáy.
+          */}
+          <ul className="mt-10 grid gap-4 sm:grid-cols-2">
             {occasions.map((theme) => (
-              <li key={theme.id} className="border-b border-line">
-                <div className="flex flex-col gap-4 py-6 sm:flex-row sm:items-center sm:gap-8">
+              <li key={theme.id} className="panel flex flex-col gap-5 p-5">
+                <div className="flex items-start gap-4">
                   <span
-                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-lg"
+                    className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-xl"
                     style={{
-                      background: `${theme.primaryHex}1f`,
-                      border: `1px solid ${theme.primaryHex}4d`,
+                      background: `${theme.primaryHex}26`,
+                      border: `2px solid ${theme.primaryHex}`,
                     }}
                     aria-hidden="true"
                   >
@@ -266,24 +272,18 @@ export const LandingPage: React.FC = () => {
                     <h3 className="type-card font-display text-ink">{theme.name[locale]}</h3>
                     <p className="mt-1.5 text-sm text-ink-muted">{theme.subtitle[locale]}</p>
                   </div>
+                </div>
 
-                  {/* Vùng chạm tối thiểu 44px, hai nút tách rời đủ xa để
-                      ngón tay cái không bấm nhầm. */}
-                  <div className="flex shrink-0 items-center gap-3">
-                    <Link
-                      to={`/g/demo-${theme.id}`}
-                      className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line-strong px-4 text-sm font-medium text-gold"
-                    >
-                      {t('showcaseTryDemo')}
-                      <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-                    </Link>
-                    <Link
-                      to={`/studio?theme=${theme.id}`}
-                      className="inline-flex min-h-11 items-center px-2 text-sm text-ink-muted"
-                    >
-                      {t('showcaseCreateWithTheme')}
-                    </Link>
-                  </div>
+                {/* Hai nút chia đôi chiều ngang: cả hai đều đủ to cho ngón
+                    cái, và nút chính có nền đặc nên nhìn ra ngay. */}
+                <div className="mt-auto grid grid-cols-2 gap-2.5">
+                  <Link to={`/g/demo-${theme.id}`} className="btn-gold !px-3 text-sm">
+                    {t('showcaseTryDemo')}
+                    <ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  </Link>
+                  <Link to={`/studio?theme=${theme.id}`} className="btn-quiet !px-3 text-sm">
+                    {t('showcaseCreateWithTheme')}
+                  </Link>
                 </div>
               </li>
             ))}
@@ -293,7 +293,7 @@ export const LandingPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setShowAllOccasions(true)}
-              className="mt-8 text-sm font-medium text-gold hover:text-ink cursor-pointer"
+              className="btn-quiet mt-6 w-full cursor-pointer sm:w-auto"
             >
               {t('showcaseSeeAll')} ({THEME_LIST.length})
             </button>
@@ -362,7 +362,7 @@ export const LandingPage: React.FC = () => {
 
                   <Link
                     to="/studio"
-                    className={`mt-8 justify-center ${featured ? 'btn-seal' : 'btn-quiet'}`}
+                    className={`mt-8 w-full ${featured ? 'btn-seal justify-center' : 'btn-quiet'}`}
                   >
                     {t('pricingStartFree')}
                   </Link>
