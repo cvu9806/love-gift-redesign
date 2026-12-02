@@ -14,8 +14,7 @@
       Màu này phải trùng --lg-canvas trong src/index.css để thanh trạng thái
       trên điện thoại không lệch màu với trang.
     -->
-    <meta name="theme-color" content="#15100c" media="(prefers-color-scheme: dark)" />
-    <meta name="theme-color" content="#efebe1" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#140d08" />
 
     <!--
       Thẻ xem trước khi dán link. Gần như toàn bộ lan truyền của sản phẩm đi
@@ -46,10 +45,10 @@
           var saved = window.localStorage.getItem('lg_appearance');
           document.documentElement.setAttribute(
             'data-appearance',
-            saved === 'dark' ? 'dark' : 'light'
+            saved === 'light' ? 'light' : 'dark'
           );
         } catch (e) {
-          document.documentElement.setAttribute('data-appearance', 'light');
+          document.documentElement.setAttribute('data-appearance', 'dark');
         }
       })();
     </script>

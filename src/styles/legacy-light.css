@@ -34,11 +34,16 @@
    động không ngừng ở tiêu đề làm chữ khó đọc và là dấu hiệu rõ nhất của
    giao diện làm sẵn. Giờ chỉ là màu vàng thếp tĩnh. */
 .text-foil {
-  color: var(--lg-gold-soft);
-}
-
-[data-appearance='light'] .text-foil {
-  color: var(--lg-gold);
+  background: linear-gradient(
+    96deg,
+    var(--lg-gold) 0%,
+    var(--lg-gold-soft) 38%,
+    var(--lg-gold) 62%,
+    color-mix(in oklab, var(--lg-gold) 82%, #000) 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
 /* Trước đây là thẻ kính mờ backdrop-blur(18px) + 2 lớp shadow. Blur 18px

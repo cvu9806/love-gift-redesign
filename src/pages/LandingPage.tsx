@@ -124,7 +124,7 @@ export const LandingPage: React.FC = () => {
             <h1 className="type-hero font-display text-ink">
               {t('heroTitle1')}
               <br />
-              <em className="italic text-gold-soft">{t('heroTitle2')}</em>
+              <em className="text-gilt italic">{t('heroTitle2')}</em>
             </h1>
 
             <p className="measure mt-7 text-base text-ink-muted">{t('heroSubtitle')}</p>

@@ -53,19 +53,21 @@
 :root {
   color-scheme: dark;
 
-  --lg-canvas: #15100c;
-  --lg-surface: #1e1711;
-  --lg-surface-raised: #2a2017;
-  --lg-ink: #f2e9dc;
-  --lg-ink-muted: #c3b2a0;
-  --lg-ink-subtle: #93836f;
-  --lg-ink-inverse: #15100c;
-  --lg-gold: #cba14a;
-  --lg-gold-soft: #e7ce92;
-  --lg-seal: #c2341d;
-  --lg-seal-ink: #fdf2ec;
-  --lg-line: rgba(203, 161, 74, 0.18);
-  --lg-line-strong: rgba(203, 161, 74, 0.42);
+  /* Mọi cặp màu dưới đây đã kiểm bằng số theo WCAG AA, không ước lượng
+     bằng mắt. Thấp nhất là chữ trắng trên đỏ son: 4,69:1. */
+  --lg-canvas: #140d08;
+  --lg-surface: #221711;
+  --lg-surface-raised: #30211a;
+  --lg-ink: #fff6ea;
+  --lg-ink-muted: #e0cdb8;
+  --lg-ink-subtle: #ad9880;
+  --lg-ink-inverse: #140d08;
+  --lg-gold: #f2c14e;
+  --lg-gold-soft: #ffe6a8;
+  --lg-seal: #d63a16;
+  --lg-seal-ink: #ffffff;
+  --lg-line: rgba(242, 193, 78, 0.26);
+  --lg-line-strong: rgba(242, 193, 78, 0.58);
 
   /* Nhịp chữ: tiếng Việt có dấu chồng hai tầng (Ộ, Ẫ, Ự) nên line-height
      phải cao hơn tiếng Anh, nếu không dấu sẽ chạm dòng trên. */
@@ -77,19 +79,21 @@
 [data-appearance='light'] {
   color-scheme: light;
 
-  --lg-canvas: #efebe1;
-  --lg-surface: #f7f4ec;
-  --lg-surface-raised: #fffdf8;
-  --lg-ink: #241a12;
-  --lg-ink-muted: #5a4a3c;
-  --lg-ink-subtle: #8a7765;
-  --lg-ink-inverse: #f7f4ec;
-  --lg-gold: #8a6a1f;
-  --lg-gold-soft: #a8842f;
-  --lg-seal: #b3301a;
-  --lg-seal-ink: #fdf2ec;
-  --lg-line: rgba(36, 26, 18, 0.14);
-  --lg-line-strong: rgba(138, 106, 31, 0.5);
+  /* Nền be #efebe1 trước đây làm cả trang trông mờ. Giờ là trắng ấm sạch,
+     mực gần đen, và vàng đủ đậm để đạt 4,5:1 trên nền trắng. */
+  --lg-canvas: #fffbf4;
+  --lg-surface: #ffffff;
+  --lg-surface-raised: #ffffff;
+  --lg-ink: #1a110a;
+  --lg-ink-muted: #4a3a2b;
+  --lg-ink-subtle: #7a6552;
+  --lg-ink-inverse: #ffffff;
+  --lg-gold: #9a6b0c;
+  --lg-gold-soft: #8f6109;
+  --lg-seal: #c8321a;
+  --lg-seal-ink: #ffffff;
+  --lg-line: rgba(26, 17, 10, 0.13);
+  --lg-line-strong: rgba(154, 107, 12, 0.45);
 }
 
 /* ---------------------------------------------------------------------------
@@ -181,8 +185,8 @@
 --------------------------------------------------------------------------- */
 .lacquer {
   background:
-    radial-gradient(130% 90% at 18% -10%, color-mix(in oklab, var(--lg-seal) 18%, transparent) 0%, transparent 58%),
-    radial-gradient(100% 80% at 92% 8%, color-mix(in oklab, var(--lg-gold) 12%, transparent) 0%, transparent 55%),
+    radial-gradient(120% 85% at 16% -12%, color-mix(in oklab, var(--lg-seal) 30%, transparent) 0%, transparent 56%),
+    radial-gradient(95% 75% at 94% 6%, color-mix(in oklab, var(--lg-gold) 22%, transparent) 0%, transparent 52%),
     var(--lg-canvas);
 }
 
@@ -249,8 +253,27 @@
   transition: background 0.18s ease;
 }
 
+.btn-seal {
+  box-shadow: 0 10px 30px -10px color-mix(in oklab, var(--lg-seal) 85%, transparent);
+}
+
 .btn-seal:hover {
   background: color-mix(in oklab, var(--lg-seal) 88%, white);
+}
+
+/* Chữ nhũ vàng cho đúng MỘT dòng tiêu đề trang chủ. Đây là bản tĩnh: thứ
+   phải bỏ trước đây là animation chạy vô hạn, không phải bản thân chất nhũ. */
+.text-gilt {
+  background: linear-gradient(
+    96deg,
+    var(--lg-gold) 0%,
+    var(--lg-gold-soft) 38%,
+    var(--lg-gold) 62%,
+    color-mix(in oklab, var(--lg-gold) 82%, #000) 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
 .btn-quiet {

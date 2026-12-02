@@ -19,7 +19,9 @@ function safeGetAppearance(): AppearanceMode {
   } catch {
     // ignore
   }
-  return 'light';
+  // Mặc định là nền sơn mài. Nền giấy từng là mặc định và làm trang trông
+  // nhạt; nền tối với vàng thếp là bộ mặt của thương hiệu.
+  return 'dark';
 }
 
 export const AppearanceProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
